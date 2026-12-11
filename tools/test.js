@@ -470,7 +470,7 @@ const GROEPEN = [
   await bk.click('h2[data-ext-klap]');
   await bk.waitForTimeout(200);
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) !== 'none', 'compact: klik op Omschrijving klapt uit');
-  check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }), 'compact: feedback en beoordelen naast elkaar');
+  check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right && a.width > 1.5 * b.width; }), 'compact: beoordelen breed, feedback smal ernaast');
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));

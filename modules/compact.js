@@ -38,8 +38,8 @@ Ext.register({
     const naast = blokken.filter((b) => /^(feedback|reflecties|beoordel|rubric)/.test(kop(b)));
     const twee = naast.some((b) => kop(b).startsWith('feedback')) && naast.length >= 2;
     for (const b of blokken) {
-      const w = twee && naast.includes(b);
-      if (w !== b.hasAttribute('data-ext-naast')) b.toggleAttribute('data-ext-naast', w);
+      const w = twee && naast.includes(b) ? (kop(b).startsWith('feedback') ? 'fb' : 'oordeel') : null;
+      if (w !== b.getAttribute('data-ext-naast')) { if (w) b.setAttribute('data-ext-naast', w); else b.removeAttribute('data-ext-naast'); }
     }
     const h = [...document.querySelectorAll('.fluid-container-max-width > .spacing-bottom-30 > h2')].find((x) => x.textContent.trim() === 'Omschrijving');
     if (h) {

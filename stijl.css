@@ -155,8 +155,13 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > h2[data-ext-klap]::before { transform: rotate(-90deg); }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > :not(h2) { display: none !important; }
 /* Feedback en beoordelen naast elkaar (data-ext-naast door compact.js); de andere blokken over de hele breedte. */
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > * { grid-column: 1 / -1; min-width: 0; }
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast] { grid-column: auto; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast="oordeel"] { grid-column: 1; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast="fb"] { grid-column: 2; }
+/* Feedback compacter: kleinere tekst en minder witruimte. */
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .rounded-content-wrapper { padding: 6px 10px !important; font-size: 12px !important; line-height: 1.4 !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .rounded-content-wrapper * { margin-top: 0 !important; margin-bottom: 4px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] img.avatar, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .avatar { width: 22px !important; height: 22px !important; }
 /* Studentenlijst op het bekijk- en beoordeelscherm nooit hoger dan het venster; wat niet past scrolt. */
 html[data-ext-compact] .review-group-panel { max-height: 100vh !important; overflow-y: auto !important; }
