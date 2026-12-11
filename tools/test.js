@@ -454,7 +454,7 @@ const GROEPEN = [
   const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
   check(kopKaart?.tekst === '2 van 3 leerlijnen gehaald' && kopKaart.pct === '67%' && kopKaart.soorten.join() === 'goed,goed,mis', `leerlijnen: scorekaart in de kop met percentage en per leerlijn (${JSON.stringify(kopKaart)})`);
-  check(await bk.evaluate(() => { const k = document.getElementById('ext-ll-kop').getBoundingClientRect(), t = document.querySelector('.assignment-details h1').getBoundingClientRect(); return t.left >= k.right; }), 'leerlijnen: scorekaart links, titel rechts');
+  check(await bk.evaluate(() => { const k = document.getElementById('ext-ll-kop').getBoundingClientRect(), t = document.querySelector('.assignment-details h1').getBoundingClientRect(); return t.left - k.right >= 56; }), 'leerlijnen: scorekaart links, titel rechts, met ruimte ertussen');
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));

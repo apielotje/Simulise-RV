@@ -120,7 +120,7 @@ html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop)::before { conte
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .back-to-overview, html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) > .d-lg-flex { display: none !important; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details { position: relative !important; z-index: 1; width: 100% !important; max-width: none !important; margin: 0 !important;
   padding: 0 28px !important; align-self: center !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important;
-  column-gap: 28px !important; row-gap: 6px !important; align-items: center !important; }
+  column-gap: 56px !important; row-gap: 6px !important; align-items: center !important; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; max-width: 560px; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > :not(#ext-ll-kop) { grid-column: 2; margin: 0 !important; padding: 0 !important; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details h1 { font-size: 24px !important; line-height: 1.2 !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
