@@ -12,7 +12,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `paneel.html/.js`: zijpaneel (ook options_page); `bijwerken.js` + `github.js`: bijwerken vanaf deze openbare repo
   zonder token. Versie en bestanden via raw.githubusercontent.com (geen grens), de API alleen voor commit en
   bestandslijst (2 vragen per update; zonder token 60 per uur per internetadres, collega's delen dat op school).
-  Tak in chrome.storage.local `ghTak`, map-handle in IndexedDB `simulise-rv`.
+  Tak in chrome.storage.local `ghTak`. De extensiemap (map.js, `ExtMap`, handle in IndexedDB `simulise-rv`) kies je
+  op `welkom.html`, die background.js alleen bij reason 'install' opent; of later in het zijpaneel.
 - De repo is openbaar: nooit tokens, wachtwoorden of studentgegevens committen.
 - `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub
 

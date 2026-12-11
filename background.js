@@ -15,5 +15,9 @@ chrome.runtime.onMessage.addListener((bericht, afzender) => {
 // Elk uur kijken of er op GitHub een nieuwere versie staat (zie github.js); ook bij installeren, bijwerken en opstarten.
 chrome.alarms.create('controleer', { delayInMinutes: 1, periodInMinutes: 60 });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'controleer') GH.controleer(); });
-chrome.runtime.onInstalled.addListener(() => GH.controleer());
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  GH.controleer();
+  // Direct na het installeren: welkomstpagina om de extensiemap aan te wijzen (niet bij bijwerken of herladen).
+  if (reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welkom.html') });
+});
 chrome.runtime.onStartup.addListener(() => GH.controleer());

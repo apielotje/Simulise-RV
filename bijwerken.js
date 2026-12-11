@@ -1,8 +1,7 @@
 /* Bijwerken in het zijpaneel: de extensie schrijft de nieuwe bestanden van GitHub in zijn eigen map en herlaadt.
  *
- * Een uitgepakte extensie mag zijn eigen map niet zomaar beschrijven. Met de File System Access API wel, als je
- * die map één keer zelf aanwijst. Die keuze (een "handle") bewaren we in IndexedDB. Chrome vraagt bij het bijwerken
- * soms opnieuw om toestemming; dat is één klik.
+ * De extensiemap komt uit map.js (gekozen op welkom.html direct na installeren, of hier in het zijpaneel).
+ * Chrome vraagt bij het bijwerken soms opnieuw om toestemming; dat is één klik.
  *
  * Twee knoppen: "Nu bijwerken" alleen als het versienummer op GitHub hoger is; "Geforceerd bijwerken" (Ontwikkelaar)
  * altijd, ook zonder nieuw versienummer, vanaf de gekozen tak (handig tijdens het ontwikkelen).
@@ -16,26 +15,6 @@
   const $ = (id) => document.getElementById(id);
   const huidig = chrome.runtime.getManifest();
   let map = null;
-
-  /* ---------- Map-handle in IndexedDB ---------- */
-  const db = () => new Promise((ok, nee) => {
-    const r = indexedDB.open('simulise-rv', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => nee(r.error);
-  });
-  const kv = async (modus, f) => {
-    const d = await db();
-    return new Promise((ok, nee) => {
-      const tx = d.transaction('kv', modus);
-      const r = f(tx.objectStore('kv'));
-      tx.oncomplete = () => ok(r?.result);
-      tx.onerror = () => nee(tx.error);
-    });
-  };
-  const leesMap = () => kv('readonly', (s) => s.get('map'));
-  const bewaarMap = (h) => kv('readwrite', (s) => s.put(h, 'map'));
-  const vergeetMap = () => kv('readwrite', (s) => s.delete('map'));
 
   /* ---------- Bestanden ---------- */
   async function bestand(dir, pad, maken = false) {
@@ -64,24 +43,11 @@
     return [...h].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  /* Controleert dat de gekozen map deze extensie bevat. */
-  async function controleerMap(dir) {
-    let m;
-    try { m = JSON.parse(await (await (await dir.getFileHandle('manifest.json')).getFile()).text()); }
-    catch { throw new Error('Deze map bevat geen manifest.json. Kies de map waarin de extensie staat.'); }
-    if (m.name !== huidig.name) throw new Error(`Deze map bevat een andere extensie (${m.name}).`);
-  }
-
-  async function toestemming(dir) {
-    if ((await dir.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
-    return (await dir.requestPermission({ mode: 'readwrite' })) === 'granted';
-  }
-
   /* ---------- Bijwerken ---------- */
   async function bijwerken(geforceerd = false) {
     if (!map) throw new Error('Kies eerst de extensiemap (zie Instellen hieronder). Dat hoeft maar één keer.');
-    if (!(await toestemming(map))) throw new Error('Geen toestemming om in de extensiemap te schrijven.');
-    await controleerMap(map);
+    if (!(await ExtMap.toestemming(map))) throw new Error('Geen toestemming om in de extensiemap te schrijven.');
+    await ExtMap.controleer(map);
 
     if (!geforceerd) {
       melding('Controleren…');
@@ -124,6 +90,7 @@
   }
 
   async function toon() {
+    map = (await ExtMap.lees()) || null;
     const { update } = await chrome.storage.local.get('update');
     const s = $('bw-status');
     if (!update) s.textContent = `Versie ${huidig.version}. Nog niet gecontroleerd.`;
@@ -167,31 +134,28 @@
     melding(s.fout ? '' : s.beschikbaar ? `Versie ${s.laatste} staat klaar.` : 'Geen nieuwere versie.');
   });
   knop('bw-kies', async () => {
-    if (typeof window.showDirectoryPicker !== 'function') throw new Error('Deze browser kan geen map kiezen.');
     let dir;
-    try { dir = await window.showDirectoryPicker({ id: 'simulise-rv', mode: 'readwrite' }); }
+    try { dir = await ExtMap.kies(); }
     catch (e) {
-      if (e.name === 'AbortError') return;
-      // In het zijpaneel mag kiezen soms niet: dan in een gewoon tabblad.
-      chrome.tabs.create({ url: chrome.runtime.getURL('paneel.html#bijwerken') });
-      throw new Error('Kiezen lukte hier niet; probeer het in het tabblad dat net is geopend.');
+      if (e.code !== 'kan-hier-niet') throw e;
+      // In het zijpaneel mag kiezen soms niet: dan op de welkomstpagina, in een gewoon tabblad.
+      chrome.tabs.create({ url: chrome.runtime.getURL('welkom.html') });
+      throw new Error('Kiezen lukte hier niet; kies de map in het tabblad dat net is geopend.');
     }
-    await controleerMap(dir);
-    await bewaarMap(dir);
+    if (!dir) return;
     map = dir;
     melding('Map onthouden.');
   });
-  knop('bw-vergeet', async () => { await vergeetMap(); map = null; melding('Map vergeten.'); });
+  knop('bw-vergeet', async () => { await ExtMap.vergeet(); map = null; await chrome.storage.local.set({ mapGewijzigd: Date.now() }); melding('Map vergeten.'); });
   chrome.storage.onChanged.addListener((_, gebied) => { if (gebied === 'local') toon(); });
 
   /* Voor de test (tools/test.js): een map instellen zonder kiesvenster, en herladen vervangen. */
   globalThis.Bijwerken = {
     herlaad: () => chrome.runtime.reload(),
-    async zetMap(dir) { await bewaarMap(dir); map = dir; await toon(); },
+    async zetMap(dir) { await ExtMap.bewaar(dir); map = dir; await toon(); },
   };
 
   (async () => {
-    map = (await leesMap().catch(() => null)) || null;
     await toon();
     if (location.hash === '#bijwerken') $('bijwerken').scrollIntoView();
   })();

@@ -65,6 +65,31 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   let fouten = 0;
   const check = (ok, tekst) => { console.log(`${ok ? 'OK  ' : 'FOUT'} ${tekst}`); if (!ok) fouten++; };
 
+  // ---------- Welkomstpagina direct na installeren ----------
+  const zoekWelkom = () => ctx.pages().find((p) => p.url().endsWith('/welkom.html'));
+  for (let i = 0; i < 50 && !zoekWelkom(); i++) await new Promise((r) => setTimeout(r, 100));
+  const welkom = zoekWelkom();
+  check(!!welkom, 'welkomstpagina opent vanzelf na installeren');
+  if (welkom) {
+    welkom.on('pageerror', (e) => check(false, `scriptfout op de welkomstpagina: ${e.message}`));
+    await welkom.waitForLoadState();
+    check(await welkom.locator('#kies').isVisible(), 'welkomstpagina toont de knop Map kiezen');
+    const opfsMap = (naam, manifest) => welkom.evaluate(async ([naam, manifest]) => {
+      const wortel = await navigator.storage.getDirectory();
+      const d = await wortel.getDirectoryHandle(naam, { create: true });
+      const w = await (await d.getFileHandle('manifest.json', { create: true })).createWritable();
+      await w.write(manifest); await w.close();
+      await Welkom.gekozen(d);
+    }, [naam, manifest]);
+    await opfsMap('verkeerd', JSON.stringify({ name: 'Iets anders' }));
+    check((await welkom.locator('#melding').textContent()).includes('andere extensie'), 'welkomstpagina weigert een verkeerde map');
+    check(!(await welkom.evaluate(() => document.body.classList.contains('klaar'))), 'en blijft dan om de map vragen');
+    await opfsMap('Simulise-RV-main', JSON.stringify({ name: 'Simulise RV', version: '0.4.0' }));
+    check(await welkom.evaluate(() => document.body.classList.contains('klaar')), 'welkomstpagina: goede map gekozen');
+    check((await welkom.locator('#mapnaam').textContent()) === 'Simulise-RV-main', 'welkomstpagina noemt de gekozen map');
+    await welkom.close();
+  }
+
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check(false, `scriptfout in de pagina: ${e.message}`));
   await page.goto('https://ma.simulise.com/');
@@ -129,6 +154,10 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
   ghVragen.length = 0;
   await pn.click('#bw-controleer');
+  check(await wachtOp('#bw-map', 'Simulise-RV-main'), 'zijpaneel kent de map van de welkomstpagina');
+  await pn.locator('#bw-instellen').evaluate((d) => { d.open = true; });
+  await pn.click('#bw-vergeet');
+  check(await wachtOp('#bw-map', 'Nog geen extensiemap'), 'map vergeten in het zijpaneel');
   check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'zonder token: nieuwe versie gevonden');
   check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet (geen grens van 60 per uur)');
   check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');

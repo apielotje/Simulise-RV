@@ -10,8 +10,8 @@ Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal 
 3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
 4. Open Simulise. Het zijpaneel open je met de knop **Extensie** (tandwiel) onderaan het menu van Simulise,
    of met het icoon van de extensie (puzzelstukje, eventueel vastpinnen).
-5. Zijpaneel > Bijwerken > Instellen > **Extensiemap kiezen**: kies dezelfde map. Eén keer; daarna werkt de
-   extensie zichzelf bij.
+5. Er opent vanzelf een welkomstpagina: klik **Map kiezen** en kies dezelfde map. Eén keer; daarna werkt de
+   extensie zichzelf bij. (Overgeslagen? Kan later in het zijpaneel: Bijwerken > Instellen.)
 
 ## Bijwerken
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan
@@ -43,6 +43,8 @@ Na elke wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` 
 | `background.js` | Opent het zijpaneel; controleert elk uur op updates |
 | `github.js` | Praten met GitHub: versie controleren via raw.githubusercontent.com (gedeeld door achtergrond en zijpaneel) |
 | `bijwerken.js` | Bijwerken in het zijpaneel: bestanden ophalen en in de extensiemap schrijven |
+| `map.js` | De extensiemap kiezen, controleren en onthouden (gedeeld door welkomstpagina en zijpaneel) |
+| `welkom.html/.js` | Welkomstpagina direct na installeren: extensiemap aanwijzen |
 | `modules/` | De modules zelf; `instellingen.js` (knop Extensie in het menu) staat altijd aan |
 | `tools/test.js` | Test tegen een nagebootste Simulise |
 
