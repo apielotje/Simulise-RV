@@ -1,0 +1,6 @@
+/* Opmaak die direct op de pagina van Simulise werkt. Hang regels aan een attribuut op <html>
+ * dat een module zet, dan verdwijnt de regel vanzelf als de module uit gaat.
+ * Selecteer nooit op data-v-xxxx: die namen veranderen bij elke versie van Simulise. */
+
+/* Module hulpknop */
+html[data-ext-hulpknop-weg] a.support-button { display: none !important; }

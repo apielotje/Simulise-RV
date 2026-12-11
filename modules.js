@@ -1,0 +1,16 @@
+/* Lijst van modules. Wordt gelezen door de content scripts (kern.js) en door het zijpaneel (paneel.js).
+ * Nieuwe module toevoegen:
+ *   1. maak modules/<id>.js met Ext.register({ id, init, update, destroy })
+ *   2. zet hieronder een regel in MODULES en een standaardwaarde in STANDAARD
+ *   3. zet het bestand in manifest.json bij content_scripts, vóór start.js
+ */
+globalThis.MODULES = [
+  { id: 'hulpknop', naam: 'Hulpknop verbergen', uitleg: 'Verbergt de zwevende knop "Hulp nodig?" van Simulise', sleutel: 'hulpknopWeg' },
+  { id: 'wachtteller', naam: 'Wachtteller', uitleg: 'Knopje rechtsonder met het aantal inleveringen dat op jou wacht', sleutel: 'wachtteller' },
+];
+
+/* Instellingen (chrome.storage.sync) met hun standaardwaarde. */
+globalThis.STANDAARD = {
+  hulpknopWeg: true,
+  wachtteller: true,
+};

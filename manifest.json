@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Simulise RV",
+  "version": "0.1.0",
+  "description": "Eigen hulpmiddelen voor Simulise. Draait lokaal in je browser.",
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "action": {
+    "default_title": "Simulise RV"
+  },
+  "side_panel": {
+    "default_path": "paneel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.simulise.com/*"
+      ],
+      "css": [
+        "stijl.css"
+      ],
+      "js": [
+        "modules.js",
+        "kern.js",
+        "modules/hulpknop.js",
+        "modules/wachtteller.js",
+        "modules/instellingen.js",
+        "start.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.simulise.com/*"
+      ],
+      "js": [
+        "brug.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "options_page": "paneel.html"
+}
