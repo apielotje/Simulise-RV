@@ -15,8 +15,11 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   na het ophalen van de klassen.
 - `klassenlijst.js` (`ExtKlassen`): KLASSEN, id's op naam, klassenCache; gedeeld door klassen en filterbalk.
 - `modules/filterbalk.js`: verbergt de filterbalk van Simulise (`.row:has(.selectize-eloGroupAssignments)`) en zet
-  er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per M-code uit de titels (`a.divider-plan`).
-  Titels in het echt: "RV26-M01-...", "... M1 (Cohort 2026)", "RV25 M5 ...", "RV2-M7 ...", "Module 2 ..." -> M01 etc.
+  er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per module van de RV-meetmomenten.
+  Alleen titels (`a.divider-plan`) als "RV26-M01-You Connect-Finishweek" / "RV24 M08 finishweek": RV + cohort, M + nr,
+  pitstop of finish. Niet: "Meetmoment RV burgerschap M1 (Cohort 2026)", "Module 1 Nederlands", "RV25 M5 BUR",
+  "RV2-M7" (wens gebruiker). In Simulise hangt aan de RV-meetmomenten geen leerlijn (filteropties, optgroup skills),
+  dus de titel is het enige kenmerk.
   Rijen verbergen met `data-ext-gefilterd`; lege secties en hun tussenrij ook. Filter niet onthouden.
 - `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
   onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).

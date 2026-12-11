@@ -2,10 +2,12 @@
  * Simulise (die verbergt stijl.css onder html[data-ext-filterbalk]).
  * - Klassen: knoppen naar de opdrachten van je klassen, dezelfde als op de startpagina (klassenlijst.js). De klas
  *   waar je nu bent is gemarkeerd.
- * - Modules: een knop per M-code die in de titels van de opdrachten op het scherm staat. Simulise schrijft ze op veel
- *   manieren ("RV26-M01-...", "... M1 (Cohort 2026)", "RV25 M5 ...", "RV2-M7 ...", "Module 2 ..."): allemaal M01, M02, ...
- *   Meerdere tegelijk aan kan; niets aan = alles zichtbaar. Opdrachten zonder M-code vallen weg zodra je filtert,
- *   net als een sectie waar dan niets meer in staat. Niet onthouden: een andere klas begint weer zonder filter.
+ * - Modules: een knop per module (M01, M02, ...) van de RV-meetmomenten op het scherm: de pitstop- en finishweken,
+ *   titels als "RV26-M01-You Connect-Finishweek" of "RV24 M08 finishweek". Meetmomenten en opdrachten van de vakken
+ *   ("Meetmoment RV burgerschap M1 (Cohort 2026)", "Module 1 Nederlands: ...", "RV25 M5 BUR ...", "RV2-M7 ...") tellen
+ *   niet mee: aan de RV-meetmomenten hangt in Simulise geen leerlijn, dus de titel is het enige kenmerk.
+ *   Meerdere tegelijk aan kan; niets aan = alles zichtbaar. Al het andere valt weg zodra je filtert, net als een
+ *   sectie waar dan niets meer in staat. Niet onthouden: een andere klas begint weer zonder filter.
  * De rijen blijven van Vue: we zetten alleen data-ext-gefilterd (stijl.css verbergt die rijen). */
 Ext.register({
   id: 'filterbalk',
@@ -46,10 +48,11 @@ Ext.register({
 
   groepId() { return decodeURIComponent(location.pathname.split('/')[3] || ''); },
 
-  /* M-code uit een titel: M1, M01, M 1, Module 1 -> "M01". Niet uit woorden als "Meetmoment". */
+  /* Module van een RV-meetmoment: "RV26-M01-You Connect-Pitstopweek" of "RV24 M08 finishweek" -> "M01" / "M08".
+   * Begint met RV + cohort (2 cijfers), dan M + nummer, en het is een pitstop- of finishweek. Anders null. */
   code(titel) {
-    const m = String(titel).match(/(?:^|[^a-z0-9])(?:m|module)\s*0*(\d{1,2})(?![0-9])/i);
-    return m ? `M${m[1].padStart(2, '0')}` : null;
+    const m = String(titel).trim().match(/^RV\d{2}[-\s]+M0*(\d{1,2})(?![0-9])(.*)$/i);
+    return m && /pitstop|finish/i.test(m[2]) ? `M${m[1].padStart(2, '0')}` : null;
   },
 
   pas() {

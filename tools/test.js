@@ -51,17 +51,20 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   </tr></thead><tbody>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Meetmomenten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen bij de opleiding.</small></td><td></td><td></td></tr>
-    <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M01-Pitstopweek</a></div></td>
+    <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M01-You Connect-Finishweek</a></div></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+    <tr id="rij-b"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment RV burgerschap M1 (Cohort 2026)</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
     <tr id="tussen"><td colspan="3" style="padding-top: 11px;"></td></tr>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Opdrachten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen niet bij een plan.</small></td><td></td><td></td></tr>
-    <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Module 2 opdracht kunstenaar</a>
+    <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M02-Kunstkamer-Pitstopweek</a>
       <small class="text-muted reviewers"><strong>Beoordelaars: 2</strong><br><a><small>Deadline: 1-1-2027</small></a></small></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
-    <tr id="rij-x"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Presentatie: Klaar voor stage</a></div></td>
+    <tr id="rij-x"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Module 1 Nederlands: Schrijven RV1</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
   </tbody></table></section></div></div></div></section></section></body></html>`;
@@ -298,13 +301,13 @@ const GROEPEN = [
   const fbKnoppen = await fb.locator('.modules button').allTextContents();
   check(JSON.stringify(fbKnoppen) === JSON.stringify(['Alle', 'M01', 'M02']), `filterbalk: M-codes uit de titels (${JSON.stringify(fbKnoppen)})`);
   await fb.locator('.modules button', { hasText: 'M02' }).click();
-  check(await zichtbaar('rij') && !(await zichtbaar('rij-m')) && !(await zichtbaar('rij-x')), 'M02 aan: alleen opdrachten van M02 (zonder M-code valt weg)');
+  check(await zichtbaar('rij') && !(await zichtbaar('rij-m')) && !(await zichtbaar('rij-b')) && !(await zichtbaar('rij-x')), 'M02 aan: alleen het RV-meetmoment van M02');
   check(!(await op.evaluate(() => getComputedStyle(document.querySelector('tr.active')).display !== 'none')) && !(await zichtbaar('tussen')), 'lege sectie Meetmomenten verdwijnt met zijn tussenrij');
-  check((await fb.locator('.telling').textContent()) === '1 van 3 opdrachten', `telling (${await fb.locator('.telling').textContent()})`);
+  check((await fb.locator('.telling').textContent()) === '1 van 4 opdrachten', `telling (${await fb.locator('.telling').textContent()})`);
   await fb.locator('.modules button', { hasText: 'M01' }).click();
-  check(await zichtbaar('rij') && await zichtbaar('rij-m') && !(await zichtbaar('rij-x')), 'M01 erbij: meerdere modules tegelijk');
+  check(await zichtbaar('rij') && await zichtbaar('rij-m') && !(await zichtbaar('rij-b')) && !(await zichtbaar('rij-x')), 'M01 erbij: RV-meetmoment M01, niet burgerschap M1 of Module 1 Nederlands');
   await fb.locator('.modules button', { hasText: 'Alle' }).click();
-  check(await zichtbaar('rij') && await zichtbaar('rij-m') && await zichtbaar('rij-x') && await zichtbaar('tussen'), 'Alle: alles weer zichtbaar');
+  check(await zichtbaar('rij') && await zichtbaar('rij-m') && await zichtbaar('rij-b') && await zichtbaar('rij-x') && await zichtbaar('tussen'), 'Alle: alles weer zichtbaar');
   await sw.evaluate(() => chrome.storage.sync.set({ filterbalk: false }));
   await op.waitForTimeout(300);
   check((await fb.count()) === 0 && await op.evaluate(() => getComputedStyle(document.querySelector('.selectize-eloGroupAssignments').closest('.row')).display !== 'none'), 'module uit: filterbalk van Simulise terug');
@@ -317,7 +320,7 @@ const GROEPEN = [
   check(await zichtbaar('rij-m') && await zichtbaar('rij'), 'secties staan eerst open');
   await kopMeet.click();
   check(!(await zichtbaar('rij-m')) && await zichtbaar('rij') && await zichtbaar('tussen'), 'klik klapt alleen die sectie in (tussenrij blijft)');
-  check((await kopMeet.locator('.ext-aantal').textContent()) === '1' && (await kopMeet.getAttribute('aria-expanded')) === 'false', 'ingeklapte sectie toont het aantal rijen');
+  check((await kopMeet.locator('.ext-aantal').textContent()) === '2' && (await kopMeet.getAttribute('aria-expanded')) === 'false', 'ingeklapte sectie toont het aantal rijen');
   await op.reload();
   await op.waitForFunction(() => document.getElementById('rij-m')?.hasAttribute('data-ext-verborgen'), null, { timeout: 5000 }).catch(() => {});
   check(!(await zichtbaar('rij-m')), 'ingeklapt blijft onthouden na herladen');
