@@ -383,7 +383,7 @@ Ext.register({
         + u.regels.map((g) => {
           const soort = g.score < 0 || g.oud ? 'grijs' : g.gehaald ? (g.score >= 2 ? 'top' : 'goed') : 'mis';
           const teken = soort === 'grijs' ? '–' : g.gehaald ? '✓' : '✗';
-          return `<span class="lijn ${soort}" title="${esc(g.niveau)}"><i>${teken}</i>${esc(g.naam)}<small>${esc(g.niveau)}</small></span>`;
+          return `<span class="lijn ${soort}" title="${esc(g.niveau)}"><i>${teken}</i>${esc(g.naam)}</span>`;
         }).join('') + '</div></div></div>';
     }
     host.shadowRoot.innerHTML = `<style>
