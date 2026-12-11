@@ -53,14 +53,20 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   check(!(await page.locator('a.support-button').isVisible()), 'hulpknop verborgen');
 
   // Knop "Extensie" onderaan het menu
-  const laatste = page.locator('aside#nav .nav-main > li').last();
-  await page.locator('li.ext-instellingen').waitFor({ timeout: 5000 }).catch(() => {});
-  check((await laatste.getAttribute('class')) === 'ext-instellingen', 'knop Extensie staat onderaan het menu');
-  check((await laatste.textContent()).trim() === 'Extensie', 'knop heeft de tekst Extensie');
-  // Vue bouwt het menu opnieuw op: de knop moet terugkomen, weer onderaan
-  await page.evaluate(() => { const m = document.querySelector('.nav-main'); m.innerHTML = m.innerHTML.replace(/<li class="ext-instellingen">.*<\/li>/, ''); m.insertAdjacentHTML('beforeend', '<li><a href="/x"><i class="fa"></i><span>Nieuw</span></a></li>'); });
+  const knopE = page.locator('aside#nav li.ext-instellingen');
+  await knopE.waitFor({ timeout: 5000 }).catch(() => {});
+  const onder = () => page.evaluate(() => document.querySelector('aside#nav .nav-main:not(.ext-menu)')?.nextElementSibling?.classList.contains('ext-menu'));
+  check(await onder(), 'knop Extensie staat direct onder het menu');
+  check((await knopE.textContent()).trim() === 'Extensie' && await knopE.isVisible(), 'knop is zichtbaar met de tekst Extensie');
+  // Vue bouwt de zijbalk opnieuw op: de knop moet terugkomen
+  await page.evaluate(() => { document.querySelector('aside#nav section').innerHTML = '<ul class="nav nav-main"><li><a href="/"><i class="fa"></i><span>Start</span></a></li></ul>'; });
   await page.waitForTimeout(1500);
-  check((await page.locator('aside#nav .nav-main > li').last().getAttribute('class')) === 'ext-instellingen', 'knop komt terug na opnieuw opbouwen van het menu');
+  check(await onder() && await knopE.isVisible(), 'knop komt terug na opnieuw opbouwen van de zijbalk');
+  // Zoals de schil van Simulise Docent: elk item in het menu dat hij niet kent krijgt data-sd-deel="meer" en wordt verborgen
+  await page.addStyleTag({ content: 'aside#nav .nav-main > li[data-sd-deel="meer"] { display: none; }' });
+  await page.evaluate(() => { for (const li of document.querySelector('aside#nav .nav-main').children) li.dataset.sdDeel = 'meer'; });
+  await page.waitForTimeout(300);
+  check(await knopE.isVisible(), 'knop blijft zichtbaar als een andere extensie het menu ombouwt');
   // Klik: zijpaneel, of als Chrome dat weigert het paneel als tabblad
   const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
   await page.locator('li.ext-instellingen a').click();
