@@ -158,3 +158,5 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > * { grid-column: 1 / -1; min-width: 0; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast] { grid-column: auto; }
+/* Studentenlijst op het bekijk- en beoordeelscherm nooit hoger dan het venster; wat niet past scrolt. */
+html[data-ext-compact] .review-group-panel { max-height: 100vh !important; overflow-y: auto !important; }
