@@ -318,22 +318,23 @@ Ext.register({
         }).join('') + '</div></div></div>';
     }
     host.shadowRoot.innerHTML = `<style>
-      :host { all: initial; display: block; margin-top: 10px; }
-      .kaart { display: flex; align-items: center; gap: 14px; font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
-        background: rgba(255,255,255,.94); color: #2e3341; border-radius: 10px; padding: 8px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.18); width: max-content; max-width: 100%; }
-      .ring { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
-        background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--k) calc(var(--p) * 1%), #e5e7eb 0); }
-      .ring b { font-size: 15px; color: var(--k); }
-      .titel { font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+      :host { all: initial; display: block; }
+      .kaart { display: flex; align-items: center; gap: 16px; font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+        background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); border-radius: 10px;
+        padding: 10px 14px; width: max-content; max-width: 100%; }
+      .ring { flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(closest-side, #1c2230 78%, transparent 80%), conic-gradient(var(--k) calc(var(--p) * 1%), rgba(255,255,255,.18) 0); }
+      .ring b { font-size: 17px; color: var(--k); }
+      .titel { font-weight: 600; font-size: 14px; margin-bottom: 7px; }
       .lijnen { display: flex; flex-wrap: wrap; gap: 5px; }
-      .lijn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 12px; font-weight: 600; }
+      .lijn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 5px; border-radius: 12px; font-weight: 600; }
       .lijn i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10px; }
-      .lijn small { font-weight: 400; opacity: .75; }
-      .goed { background: #dff0d8; color: #1f6b3d; } .goed i { background: #3c9a5f; }
-      .top { background: #c9e9d3; color: #145a30; } .top i { background: #1f6b3d; }
-      .mis { background: #f8d7d3; color: #a2312a; } .mis i { background: #d0463b; }
-      .grijs { background: #eceef2; color: #555b66; } .grijs i { background: #9aa1ad; }
-      .leeg { color: #6b7280; }</style>${html}`;
+      .lijn small { font-weight: 400; opacity: .85; }
+      .goed { background: rgba(60,154,95,.28); color: #c9f0d6; } .goed i { background: #3c9a5f; }
+      .top { background: rgba(60,154,95,.45); color: #e6fff0; } .top i { background: #1f6b3d; }
+      .mis { background: rgba(208,70,59,.28); color: #ffd4cf; } .mis i { background: #d0463b; }
+      .grijs { background: rgba(255,255,255,.12); color: #d5d9e0; } .grijs i { background: #9aa1ad; }
+      .leeg { color: rgba(255,255,255,.7); }</style>${html}`;
   },
 
   destroy(Ext) {

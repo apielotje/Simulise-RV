@@ -111,10 +111,22 @@ html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { widt
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }
 /* Het rondje met fa-indent onder de lijst (lijst in- of uitklappen) is niet nodig: de lijst is al smal. */
 html[data-ext-compact] .review-group-panel > .circle-button { display: none !important; }
-/* Kop van het bekijkscherm in twee kolommen: links de scorekaart (#ext-ll-kop), rechts titel, labels en laatste gebeurtenis. */
-html[data-ext-leerlijnen] .width-filling-header .assignment-details:has(> #ext-ll-kop) { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
-html[data-ext-leerlijnen] .width-filling-header .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 9; margin-top: 0 !important; max-width: 560px; }
-html[data-ext-leerlijnen] .width-filling-header .assignment-details:has(> #ext-ll-kop) > :not(#ext-ll-kop) { grid-column: 2; }
+/* Kop van het bekijkscherm met scorekaart: lager (250 naar 168px), donkere overloop over de afbeelding zodat de witte
+ * titel leesbaar is, links de scorekaart (#ext-ll-kop), rechts titel, labels en laatste gebeurtenis, alles links
+ * uitgelijnd. Zonder scorekaart (geen leerlijnen) blijft de kop van Simulise. */
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) { height: 168px !important; min-height: 0 !important; position: relative !important; background-position: right center !important; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop)::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(20,26,38,.94) 0%, rgba(20,26,38,.86) 50%, rgba(20,26,38,.35) 100%); }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .back-to-overview, html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) > .d-lg-flex { display: none !important; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details { position: relative !important; z-index: 1; width: 100% !important; max-width: none !important; margin: 0 !important;
+  padding: 0 28px !important; align-self: center !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important;
+  column-gap: 28px !important; row-gap: 6px !important; align-items: center !important; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; max-width: 560px; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > :not(#ext-ll-kop) { grid-column: 2; margin: 0 !important; padding: 0 !important; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details h1 { font-size: 24px !important; line-height: 1.2 !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details .footer-details { font-size: 12px !important; color: rgba(255,255,255,.8) !important; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details .footer-details .pull-right { float: none !important; }
+
 /* Geen ruimte boven en onder de lijst: de lege kop- en voetstrook (5px plus 25px marge) en de marge van 15px eronder. */
 html[data-ext-compact] .review-group-panel .groups-table-header,
 html[data-ext-compact] .review-group-panel .groups-table-footer { display: none !important; }
