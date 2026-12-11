@@ -8,6 +8,11 @@
  * telt als niet gehaald. Bij een herkansing telt de laatste poging. Een afgeronde cel zonder leerlijnen blijft zoals
  * Simulise hem maakt.
  *
+ * Bij een cel die nog niet af is (te beoordelen, mee bezig, te laat; niet bij Niet begonnen) toont aanwijzen welke
+ * leerlijnen al beoordeeld zijn, zonder kleur. Die worden bij aanwijzen vers gevraagd (hooguit eens per minuut per cel)
+ * en niet bewaard, want daar verandert nog van alles. Een oordeel uit een eerdere poging staat erbij als "vorige poging"
+ * en telt niet als al beoordeeld.
+ *
  * Bron: dezelfde velden die de app zelf vraagt (assignmentAssignedForUser > aspects en aspectReviewHistory, uit de
  * fragmenten van getUserAssignmentAspects); alleen lezen, nooit claimIfUnclaimed. De lijst van de hele groep
  * (assignedAssignments) geeft aspectReviewHistory leeg terug, dus het is één vraag per cel, vier tegelijk.
@@ -25,6 +30,7 @@ Ext.register({
   MAX: 6000,
   VRAAG: `query extLeerlijnen($user: String!, $assignmentAssigned: ID!) {
     assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id
+      attempts { id number }
       aspects { id aspect { id name } }
       aspectReviewHistory { id phase score attempt createdAt scoreName aspect { id name skill { id weights { level title } } } } } }`,
 
@@ -34,10 +40,11 @@ Ext.register({
     this.rij = [];              // ids die nog gevraagd moeten worden
     this.bezig = 0;
     this.voortgang = { klaar: 0, totaal: 0 };
+    this.open = new Map();      // id -> { t, p } voor cellen die nog niet af zijn, alleen in het geheugen
     Ext.root.setAttribute('data-ext-leerlijnen', '');
     this.over = (e) => {
-      const td = e.target.closest?.('table.table-group-assignments-overview td[data-status="FINISHED"]');
-      if (td && td !== this.huidig) this.toon(Ext, td);
+      const td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"])');
+      if (td && td !== this.huidig) this.toon(Ext, td, td.dataset.status !== 'FINISHED');
       else if (!td && this.huidig && !e.target.closest?.('#ext-leerlijnen')) this.verberg();
     };
     document.addEventListener('mouseover', this.over);
@@ -128,8 +135,19 @@ Ext.register({
   },
 
   /* Van het antwoord naar { gehaald, totaal, kleur, regels }. null als er geen leerlijnen zijn. */
-  reken(d) {
+  /* Voor een cel die nog niet af is: vers vragen, hooguit eens per minuut, niet bewaren. */
+  haalOpen(Ext, k) {
+    const o = this.open.get(k.id);
+    if (o && Date.now() - o.t < 60000) return o.p;
+    const p = Ext.gql('extLeerlijnen', this.VRAAG, { user: k.user, assignmentAssigned: k.id })
+      .then((r) => this.reken(r.data?.assignmentAssigned, true)).catch(() => null);
+    this.open.set(k.id, { t: Date.now(), p });
+    return p;
+  },
+
+  reken(d, open = false) {
     if (!d) return null;
+    const nu = Math.max(0, ...(d.attempts || []).map((a) => Number(a.number) || 0));
     const hist = d.aspectReviewHistory || [];
     const laatste = new Map();
     for (const h of hist) {
@@ -143,13 +161,16 @@ Ext.register({
     const lijnen = new Map();
     for (const a of d.aspects || []) if (a.aspect?.id) lijnen.set(a.aspect.id, a.aspect.name);
     for (const [id, h] of laatste) if (!lijnen.has(id)) lijnen.set(id, h.aspect.name);
-    if (!lijnen.size || !laatste.size) return null;
+    if (!lijnen.size || (!laatste.size && !open)) return null;
     const regels = [...lijnen].map(([id, naam]) => {
       const h = laatste.get(id);
       const score = h ? Number(h.score) : -1;
-      return { naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score,
-        niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld', gehaald: score >= 1 };
+      const oud = !!(open && h && nu && (h.attempt ?? nu) < nu);
+      return { naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score, oud,
+        niveau: h ? String(h.scoreName || '') + (oud ? ' (vorige poging)' : '') : (open ? 'Nog niet beoordeeld' : 'Niet beoordeeld'),
+        gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
+    if (open) return { open: true, beoordeeld: regels.filter((r) => r.score >= 0 && !r.oud).length, totaal: regels.length, regels };
     const gehaald = regels.filter((r) => r.gehaald).length;
     const deel = gehaald / regels.length;
     return { gehaald, totaal: regels.length, kleur: deel === 1 ? 'vol' : deel >= 0.5 ? 'deels' : 'weinig', regels };
@@ -168,11 +189,12 @@ Ext.register({
       .stip { width: 9px; height: 9px; border-radius: 50%; background: #c3c8d2; }
       .s0 .stip { background: #d0463b; } .s1 .stip { background: #3c9a5f; } .s2 .stip { background: #1f6b3d; }
       .niveau { color: #6b7280; white-space: nowrap; }
-      .stil { color: #6b7280; }`);
+      .stil { color: #6b7280; }
+      .oud .stip { opacity: .35; }`);
     return this._vak;
   },
 
-  async toon(Ext, td) {
+  async toon(Ext, td, open = false) {
     this.huidig = td;
     const k = this.sleutel(td);
     if (!k) return;
@@ -192,12 +214,14 @@ Ext.register({
     };
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     zet('<div class="kaart"><span class="stil">Leerlijnen ophalen…</span></div>');
-    const u = await this.haal(Ext, k);
+    const u = await (open ? this.haalOpen(Ext, k) : this.haal(Ext, k));
     if (this.huidig !== td || !this.aan) return;
-    if (!u) { zet('<div class="kaart"><span class="stil">Geen leerlijnen bij deze beoordeling</span></div>'); return; }
-    zet(`<div class="kaart ${u.kleur}"><div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span>`
-      + `<span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span></div>`
-      + u.regels.map((r) => `<div class="regel s${r.score < 0 ? 'x' : Math.min(r.score, 2)}"><span class="stip"></span>`
+    if (!u) { zet(`<div class="kaart"><span class="stil">Geen leerlijnen bij deze ${open ? 'opdracht' : 'beoordeling'}</span></div>`); return; }
+    const kop = u.open
+      ? `<div class="kop"><span>${u.beoordeeld} van ${u.totaal} leerlijnen al beoordeeld</span></div>`
+      : `<div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span><span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span></div>`;
+    zet(`<div class="kaart ${u.open ? 'open' : u.kleur}">${kop}`
+      + u.regels.map((r) => `<div class="regel s${r.score < 0 ? 'x' : Math.min(r.score, 2)}${r.oud ? ' oud' : ''}"><span class="stip"></span>`
         + `<span>${esc(r.naam)}${r.fase != null ? ` <span class="niveau">· fase ${esc(r.fase)}</span>` : ''}</span>`
         + `<span class="niveau">${esc(r.niveau)}</span></div>`).join('')
       + '</div>');
@@ -255,6 +279,7 @@ Ext.register({
     this.huidig = null;
     this.rij = [];
     this.uitslag = new Map();
+    this.open = new Map();
     Ext.root.removeAttribute('data-ext-leerlijnen');
     document.querySelectorAll('td[data-ext-ll]').forEach((td) => td.removeAttribute('data-ext-ll'));
   },

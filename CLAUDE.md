@@ -40,6 +40,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   filter group: geeft aspectReviewHistory leeg, dus per cel, 4 tegelijk. Cache `leerlijnenCache` { id: { t, u } },
   ouder dan 12 uur op de achtergrond verversen, na 60 dagen weg. De groepspagina zelf is HTML van de server; de
   vragen van de app staan in simulise.js (cdn).
+  Niet-afgeronde cellen (behalve NOT_STARTED): alleen venstertje "x van y al beoordeeld", vers bij aanwijzen (1 min in
+  geheugen, niet bewaard); `attempts { number }` om oordelen uit een vorige poging te markeren (bij open cellen in RV
+  gezien: attempts leeg, history leeg).
   Toast `#ext-leerlijnen-toast` onderin met "x van y" en een balkje zolang er gevraagd wordt (ook bij verversen).
 - `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
   in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.

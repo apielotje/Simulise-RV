@@ -82,7 +82,7 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
     <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M02-Kunstkamer-Pitstopweek</a>
       <small class="text-muted reviewers"><strong>Beoordelaars: 2</strong><br><a><small>Deadline: 1-1-2027</small></a></small></div></td>
       <td id="cel-deels" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s1/assignment/a3/review"><i class="fa fa-check"></i></a></td>
-      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+      <td id="cel-open" class="text-center warning full-column-size" data-status="HANDED_IN"><a href="/@s2/assignment/a4/review"><i class="fa fa-exclamation-circle"></i></a></td></tr>
     <tr id="rij-x"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Module 1 Nederlands: Schrijven RV1</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
@@ -102,6 +102,8 @@ const oordeel = (id, naam, score, scoreName, attempt = 1, createdAt = '2026-11-0
 const LEERLIJNEN = {
   a1: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 2, 'Boven verwachting'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers')] },
   a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond')] },
+  a4: { attempts: [{ id: 'p1', number: 1 }, { id: 'p2', number: 2 }], aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')],
+    aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 2), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond', 1)] },
   a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
 };
 
@@ -396,6 +398,11 @@ const GROEPEN = [
   await op.waitForTimeout(200);
   const llKaart = await op.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/2 van 3 leerlijnen gehaald/.test(llKaart) && /67%/.test(llKaart) && /3\. Ontwerpen[\s\S]*Nog niet aangetoond/.test(llKaart), `leerlijnen: venstertje bij aanwijzen met niveau per leerlijn (${JSON.stringify(llKaart)})`);
+  check(!(await op.evaluate(() => document.getElementById('cel-open').hasAttribute('data-ext-ll'))) && !vragen.some((v) => v.var?.assignmentAssigned === 'a4'), 'leerlijnen: te beoordelen cel niet gekleurd en niet vooraf gevraagd');
+  await op.hover('#cel-open');
+  await op.waitForTimeout(300);
+  const llOpen = await op.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
+  check(/1 van 3 leerlijnen al beoordeeld/.test(llOpen) && /Nog niet aangetoond \(vorige poging\)/.test(llOpen) && /3\. Ontwerpen[\s\S]*Nog niet beoordeeld/.test(llOpen), `leerlijnen: bij te beoordelen al beoordeelde leerlijnen, vorige poging apart (${JSON.stringify(llOpen)})`);
   await op.hover('#rij-x td.sticky');
   await op.waitForTimeout(100);
   check(await op.evaluate(() => getComputedStyle(document.getElementById('ext-leerlijnen')).display) === 'none', 'leerlijnen: venstertje weg buiten een beoordeling');
@@ -406,11 +413,11 @@ const GROEPEN = [
   check(Object.keys(llOpslag || {}).sort().join() === 'a1,a2,a3' && !JSON.stringify(llOpslag).includes('@s'), 'leerlijnen: uitslagen lokaal bewaard, zonder gebruikersnamen');
   await op.reload();
   await op.waitForFunction(() => document.querySelectorAll('td[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
-  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 3 && JSON.stringify(await llKleuren()) === '["vol","weinig","deels"]', 'leerlijnen: na herladen uit de opslag, geen nieuwe vragen');
+  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 4 && JSON.stringify(await llKleuren()) === '["vol","weinig","deels"]', 'leerlijnen: na herladen uit de opslag, geen nieuwe vragen');
   await sw.evaluate(() => chrome.storage.local.get('leerlijnenCache').then(({ leerlijnenCache: c }) => { c.a2.t -= 13 * 3600 * 1000; return chrome.storage.local.set({ leerlijnenCache: c }); }));
   await op.reload();
   await op.waitForTimeout(1000);
-  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 4, 'leerlijnen: te oude uitslag op de achtergrond ververst');
+  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 5, 'leerlijnen: te oude uitslag op de achtergrond ververst');
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);
   check(await op.evaluate(() => !document.querySelector('td[data-ext-ll], #ext-leerlijnen')), 'leerlijnen uit: kleuren van Simulise terug, geen venstertje');
