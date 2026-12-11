@@ -30,6 +30,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 ## Regels
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**,
   anders ziet "Nu bijwerken" hem niet. Alleen documentatie of `tools/` gewijzigd (README.md, CLAUDE.md, test.js): niet ophogen.
+  Fix of kleine aanpassing (tekst, kleur, selector): laatste getal omhoog (0.6.0 → 0.6.1). Iets nieuws (module, functie):
+  middelste getal omhoog en laatste op 0 (0.6.1 → 0.7.0). `GH.nieuwer` vergelijkt per getal, dus 0.6.10 > 0.6.9.
 - Voor elke push: `node tools/test.js` (in deze cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
 - Nederlands in UI-teksten en commentaar.
 - Geen persoonsgegevens van studenten in code, commits, logs of opslag. Gebruikersnamen staan in URL's (`/@naam/...`).
