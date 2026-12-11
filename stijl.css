@@ -115,3 +115,7 @@ html[data-ext-compact] .review-group-panel > .circle-button { display: none !imp
 html[data-ext-leerlijnen] .width-filling-header .assignment-details:has(> #ext-ll-kop) { display: grid !important; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: center; }
 html[data-ext-leerlijnen] .width-filling-header .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 9; margin-top: 0 !important; max-width: 560px; }
 html[data-ext-leerlijnen] .width-filling-header .assignment-details:has(> #ext-ll-kop) > :not(#ext-ll-kop) { grid-column: 2; }
+/* Geen ruimte boven en onder de lijst: de lege kop- en voetstrook (5px plus 25px marge) en de marge van 15px eronder. */
+html[data-ext-compact] .review-group-panel .groups-table-header,
+html[data-ext-compact] .review-group-panel .groups-table-footer { display: none !important; }
+html[data-ext-compact] .review-group-panel > .spacing-bottom-15 { margin: 8px 0 0 !important; }
