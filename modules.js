@@ -7,10 +7,12 @@
 globalThis.MODULES = [
   { id: 'hulpknop', naam: 'Hulpknop verbergen', uitleg: 'Verbergt de zwevende knop "Hulp nodig?" van Simulise', sleutel: 'hulpknopWeg' },
   { id: 'wachtteller', naam: 'Wachtteller', uitleg: 'Knopje rechtsonder met het aantal inleveringen dat op jou wacht', sleutel: 'wachtteller' },
+  { id: 'klassen', naam: 'Klassen', uitleg: 'Knoppen op je startpagina naar de opdrachten van RV1A, RV1B, RV2A, RV2B, RV3A en RV4A', sleutel: 'klassen' },
 ];
 
 /* Instellingen (chrome.storage.sync) met hun standaardwaarde. */
 globalThis.STANDAARD = {
   hulpknopWeg: true,
   wachtteller: true,
+  klassen: true,
 };

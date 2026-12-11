@@ -20,18 +20,43 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) });
   </script></body></html>`;
 
+// Nagebootste startpagina: menu-item Start actief, tegels (.s-card) in een Masonry-blok.
+const STARTPAGINA = `<!DOCTYPE html><html><head></head><body>
+  <aside id="nav"><section class="vbox"><ul class="nav nav-main">
+    <li data-page="dashboard" class="active"><a href="/"><i class="fa fa-fw fa-home"></i><span>Start</span></a></li>
+  </ul></section></aside>
+  <section id="content"><div class="wrapper"><div class="grid" style="position:relative;height:300px">
+    <div class="s-card" style="position:absolute;left:0;top:0">Tegel 1</div><div class="s-card" style="position:absolute;left:300px;top:0">Tegel 2</div>
+  </div></div></section>
+  <script>
+    fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
+      body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) });
+  </script></body></html>`;
+// Groepen van de docent, zoals viewer.groupsByType ze geeft: een oude RV1A (gearchiveerd), geen RV4A, een naam met jaartal.
+const GROEPEN = [
+  { __typename: 'SchoolGroup', id: 'oud-rv1a', name: 'RV1A', isArchived: true },
+  { __typename: 'SchoolGroup', id: 'id-rv1a', name: 'RV1A', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-rv1b', name: 'RV1B', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-rv2a', name: 'RV2A', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-rv2b', name: 'rv2b 2026-2027', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-rv3a', name: 'RV3A', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-mep1a', name: 'MEP1A', isArchived: false },
+];
+
 (async () => {
   const ctx = await chromium.launchPersistentContext('', {
     headless: true, channel: 'chromium', // extensies laden alleen in de nieuwe headless-modus
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   const vragen = [];
-  await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html', body: PAGINA }));
+  await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html',
+    body: new URL(r.request().url()).pathname === '/@docent' ? STARTPAGINA : PAGINA }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'] });
-    const data = j.operationName === 'extWachtteller'
-      ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
+    const data = j.operationName === 'extWachtteller' ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
+      : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
   });
@@ -140,7 +165,7 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 2, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 3, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -168,6 +193,47 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   await paneel.emulateMedia({ colorScheme: 'light' });
   const licht = await achtergrond();
   check(donker < 60 && licht > 200, `zijpaneel volgt licht en donker van de browser (donker ${Math.round(donker)}, licht ${Math.round(licht)})`);
+
+  // ---------- Klassen op de startpagina ----------
+  check((await page.locator('#ext-klassen').count()) === 0, 'geen klassenbalk op een andere pagina dan de startpagina');
+  const start = await ctx.newPage();
+  start.on('pageerror', (e) => check(false, `scriptfout op de startpagina: ${e.message}`));
+  await start.goto('https://ma.simulise.com/@docent');
+  const balk = start.locator('#ext-klassen');
+  await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await start.evaluate(() => document.getElementById('ext-klassen')?.nextElementSibling?.classList.contains('grid')), 'klassenbalk staat boven de tegels');
+  const links = await balk.locator('a').evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]));
+  check(JSON.stringify(links) === JSON.stringify([
+    ['RV1A', '/groups/school/id-rv1a/assignments?filters='], ['RV1B', '/groups/school/id-rv1b/assignments?filters='],
+    ['RV2A', '/groups/school/id-rv2a/assignments?filters='], ['RV2B', '/groups/school/id-rv2b/assignments?filters='],
+    ['RV3A', '/groups/school/id-rv3a/assignments?filters=']]), `knoppen linken naar de opdrachten van de juiste klas (${JSON.stringify(links)})`);
+  check(!links.some(([, h]) => h.includes('oud-')), 'gearchiveerde klas met dezelfde naam wordt overgeslagen');
+  const rv4a = balk.locator('span.klas');
+  check((await rv4a.count()) === 1 && (await rv4a.textContent()) === 'RV4A', 'klas die je niet hebt staat er grijs bij (RV4A)');
+  // Tweede keer: uit de cache, zonder nieuwe vraag aan Simulise
+  const voor = vragen.filter((v) => v.naam === 'extKlassen').length;
+  await start.reload();
+  await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(vragen.filter((v) => v.naam === 'extKlassen').length === voor && (await balk.locator('a').count()) === 5, 'klassen komen de tweede keer uit de cache');
+  // Uitzetten in de instellingen
+  await sw.evaluate(() => chrome.storage.sync.set({ klassen: false }));
+  await start.waitForTimeout(300);
+  check((await balk.count()) === 0, 'klassenbalk verdwijnt als de module uit gaat');
+  await sw.evaluate(() => chrome.storage.sync.set({ klassen: true }));
+  await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check((await balk.locator('a').count()) === 5, 'en komt terug als hij weer aan gaat');
+  // Startpagina zonder actief menu-item Start, wel met de tegel Beoordelen: ook herkennen
+  await start.evaluate(() => {
+    document.querySelector('li[data-page="dashboard"]').classList.remove('active');
+    document.querySelector('.s-card').insertAdjacentHTML('beforeend', '<a href="/assignments/assigned?filters=status:HANDED_IN">Beoordelen</a>');
+    document.getElementById('ext-klassen')?.remove();
+  });
+  await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check((await balk.locator('a').count()) === 5, 'startpagina ook herkend aan de tegel Beoordelen');
+  await start.evaluate(() => { document.querySelector('.s-card a').remove(); document.getElementById('ext-klassen')?.remove(); });
+  await start.waitForTimeout(1200);
+  check((await balk.count()) === 0, 'geen klassenbalk op een pagina met tegels die niet je startpagina is (zoals een studentprofiel)');
+  await start.close();
 
   // ---------- Bijwerken vanaf GitHub ----------
   const pn = await ctx.newPage();

@@ -7,6 +7,10 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 ## Opbouw
 - `modules.js` (MODULES + STANDAARD), `kern.js` (`Ext`: register, klaar, eigenVak, volg, gql), `start.js`
 - `brug.js` (world MAIN): GraphQL met de sessie van de app, via postMessage `ext-gql` / `ext-gql-antwoord`
+- `modules/klassen.js`: balk met klasknoppen (KLASSEN, nu RV1A t/m RV4A) boven de tegels van de startpagina, naar
+  `/groups/school/<id>/assignments?filters=`. Id's op naam via `extKlassen` (viewer.groupsByType only SCHOOL_GROUP,
+  zonder gearchiveerde), cache chrome.storage.local `klassenCache` 6 uur. Startpagina = `.s-card` in beeld en (Start actief,
+  of adres "/", of tegel met link naar /assignments/assigned). Op de echte pagina (/@gebruiker) nog niet gezien.
 - `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
 - `paneel.html/.js`: zijpaneel (ook options_page). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
