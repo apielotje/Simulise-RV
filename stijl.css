@@ -25,6 +25,10 @@ html[data-ext-compact] .table-group-assignments-overview td.divider-title > .td-
 html[data-ext-compact] .table-group-assignments-overview tr.active > td { padding-top: 3px !important; padding-bottom: 3px !important; }
 html[data-ext-compact] .table-group-assignments-overview tr > td[colspan]:only-child { padding: 2px 8px !important; }
 
+/* Module filterbalk: de filterbalk van Simulise weg (onze eigen balk komt op die plek), gefilterde rijen weg. */
+html[data-ext-filterbalk] .row:has(.selectize-eloGroupAssignments) { display: none !important; }
+html[data-ext-filterbalk] .table-group-assignments-overview tr[data-ext-gefilterd] { display: none !important; }
+
 /* Module inklappen: klik op een sectiekop (td.divider-title) klapt de rijen eronder in. */
 html[data-ext-inklappen] .table-group-assignments-overview td.divider-title { cursor: pointer; user-select: none; }
 html[data-ext-inklappen] .table-group-assignments-overview tr[data-ext-verborgen] { display: none !important; }

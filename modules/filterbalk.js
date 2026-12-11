@@ -1,0 +1,188 @@
+/* Eigen filterbalk op de opdrachtenpagina van een groep (/groups/school/<id>/assignments), in plaats van die van
+ * Simulise (die verbergt stijl.css onder html[data-ext-filterbalk]).
+ * - Klassen: knoppen naar de opdrachten van je klassen, dezelfde als op de startpagina (klassenlijst.js). De klas
+ *   waar je nu bent is gemarkeerd.
+ * - Modules: een knop per M-code die in de titels van de opdrachten op het scherm staat. Simulise schrijft ze op veel
+ *   manieren ("RV26-M01-...", "... M1 (Cohort 2026)", "RV25 M5 ...", "RV2-M7 ...", "Module 2 ..."): allemaal M01, M02, ...
+ *   Meerdere tegelijk aan kan; niets aan = alles zichtbaar. Opdrachten zonder M-code vallen weg zodra je filtert,
+ *   net als een sectie waar dan niets meer in staat. Niet onthouden: een andere klas begint weer zonder filter.
+ * De rijen blijven van Vue: we zetten alleen data-ext-gefilterd (stijl.css verbergt die rijen). */
+Ext.register({
+  id: 'filterbalk',
+  CSS: `
+    :host { all: initial; display: block; margin: 0 0 12px; }
+    .balk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-radius: 8px;
+      background: var(--sim-surface, #fff); border: 1px solid var(--sim-border, #e3e6ea); font: 13px system-ui, sans-serif;
+      color: #1e2328; }
+    .groep { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .kop { font-weight: 600; margin-right: 2px; }
+    .scheiding { width: 1px; align-self: stretch; background: #e3e6ea; }
+    a, button, span.klas { display: inline-block; padding: 3px 11px; border-radius: 999px; font: 600 12px system-ui, sans-serif;
+      text-decoration: none; border: 1px solid #0e8a74; background: #fff; color: #0e8a74; cursor: pointer; }
+    a:hover, button:hover { background: #e6f4f1; }
+    a.nu, button[aria-pressed="true"] { background: #0e8a74; color: #fff; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #0e8a74; outline-offset: 2px; }
+    span.klas { border-color: #e3e6ea; color: #8a93a0; cursor: help; }
+    .melding, .telling { color: #8a93a0; font-weight: 400; }
+    .telling { margin-left: auto; }
+  `,
+
+  init(Ext) {
+    this.aan = true;
+    this.Ext = Ext;
+    this.kies = new Set();
+    Ext.root.setAttribute('data-ext-filterbalk', '');
+    Ext.klaar(() => {
+      if (!this.aan) return;
+      this.pas();
+      this._stop = Ext.volg(() => this.pas(), 300);
+    });
+  },
+
+  tabel() {
+    if (!/^\/groups\/school\/[^/]+\/assignments/.test(location.pathname)) return null;
+    return document.querySelector('table.table-group-assignments-overview');
+  },
+
+  groepId() { return decodeURIComponent(location.pathname.split('/')[3] || ''); },
+
+  /* M-code uit een titel: M1, M01, M 1, Module 1 -> "M01". Niet uit woorden als "Meetmoment". */
+  code(titel) {
+    const m = String(titel).match(/(?:^|[^a-z0-9])(?:m|module)\s*0*(\d{1,2})(?![0-9])/i);
+    return m ? `M${m[1].padStart(2, '0')}` : null;
+  },
+
+  pas() {
+    let host = document.getElementById('ext-filterbalk');
+    const tabel = this.tabel();
+    if (!tabel) { host?.remove(); this._groep = null; return; }
+    const groep = this.groepId();
+    if (groep !== this._groep) { this._groep = groep; this.kies.clear(); host?.remove(); host = null; }
+
+    // Plek: waar de filterbalk van Simulise stond, anders direct boven het blok met de tabel.
+    const simulise = document.querySelector('.selectize-eloGroupAssignments')?.closest('.row');
+    const anker = simulise || tabel.closest('.row') || tabel;
+    if (!host) host = this.maak();
+    if (host.nextElementSibling !== anker) anker.before(host);
+
+    this.filter(tabel);
+  },
+
+  maak() {
+    const { host, shadow } = this.Ext.eigenVak('ext-filterbalk', this.CSS);
+    const balk = document.createElement('div');
+    balk.className = 'balk';
+    balk.setAttribute('role', 'toolbar');
+    balk.setAttribute('aria-label', 'Filters');
+    balk.innerHTML = '<div class="groep klassen"><span class="kop">Klassen</span><span class="melding">laden…</span></div>'
+      + '<span class="scheiding"></span><div class="groep modules"><span class="kop">Modules</span></div><span class="telling"></span>';
+    shadow.append(balk);
+    this.balk = balk;
+    this.codes = '';
+    balk.querySelector('.modules').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.code) { if (this.kies.has(b.dataset.code)) this.kies.delete(b.dataset.code); else this.kies.add(b.dataset.code); }
+      else this.kies.clear();
+      const t = this.tabel();
+      if (t) this.filter(t);
+    });
+    this.vulKlassen(balk.querySelector('.klassen'));
+    return host;
+  },
+
+  async vulKlassen(vak) {
+    let klassen;
+    try { klassen = await ExtKlassen.lijst(this.Ext); }
+    catch (e) { vak.querySelector('.melding').textContent = `niet geladen: ${e.message}`; return; }
+    vak.querySelector('.melding').remove();
+    for (const k of klassen) {
+      if (k.id) {
+        const a = document.createElement('a');
+        a.href = ExtKlassen.adres(k.id);
+        a.textContent = k.code;
+        a.title = `Opdrachten van ${k.naam}`;
+        if (k.id === this.groepId()) { a.className = 'nu'; a.setAttribute('aria-current', 'page'); }
+        vak.append(a);
+      } else {
+        const s = document.createElement('span');
+        s.className = 'klas';
+        s.textContent = k.code;
+        s.title = `${k.code} staat niet tussen je groepen in Simulise (of is gearchiveerd)`;
+        vak.append(s);
+      }
+    }
+  },
+
+  /* Rijen verbergen die niet bij de gekozen M-codes horen, en de knoppen bijwerken. Verandert alleen wat afwijkt. */
+  filter(tabel) {
+    const zet = (rij, weg) => { if (weg !== rij.hasAttribute('data-ext-gefilterd')) rij.toggleAttribute('data-ext-gefilterd', weg); };
+    const secties = [];
+    let sectie = null;
+    for (const tbody of tabel.tBodies) for (const rij of tbody.rows) {
+      if (rij.querySelector(':scope > td.divider-title')) { sectie = { kop: rij, rijen: [], tussen: [] }; secties.push(sectie); continue; }
+      if (rij.cells.length === 1) { (sectie ? sectie.tussen : []).push(rij); continue; }
+      if (!sectie) { sectie = { kop: null, rijen: [], tussen: [] }; secties.push(sectie); }
+      sectie.rijen.push({ rij, code: this.code(rij.querySelector('a.divider-plan')?.textContent || '') });
+    }
+
+    const alle = [...new Set(secties.flatMap((s) => s.rijen.map((r) => r.code)).filter(Boolean))].sort();
+    for (const c of [...this.kies]) if (!alle.includes(c)) this.kies.delete(c);
+    this.knoppen(alle);
+
+    let zichtbaar = 0, totaal = 0;
+    for (const s of secties) {
+      let hier = 0;
+      for (const { rij, code } of s.rijen) {
+        const ok = !this.kies.size || this.kies.has(code);
+        zet(rij, !ok);
+        if (ok) hier++;
+      }
+      totaal += s.rijen.length;
+      zichtbaar += hier;
+      const leeg = this.kies.size > 0 && hier === 0;
+      if (s.kop) zet(s.kop, leeg);
+      for (const t of s.tussen) zet(t, leeg);
+    }
+    const telling = this.balk?.querySelector('.telling');
+    const tekst = this.kies.size ? `${zichtbaar} van ${totaal} opdrachten` : '';
+    if (telling && telling.textContent !== tekst) telling.textContent = tekst;
+  },
+
+  knoppen(alle) {
+    const vak = this.balk?.querySelector('.modules');
+    if (!vak) return;
+    const sleutel = alle.join(',');
+    if (sleutel !== this.codes) {
+      this.codes = sleutel;
+      vak.querySelectorAll('button, .melding').forEach((b) => b.remove());
+      if (!alle.length) {
+        vak.insertAdjacentHTML('beforeend', '<span class="melding">geen M-codes in de titels</span>');
+      } else {
+        const knop = (tekst, code) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = tekst;
+          if (code) b.dataset.code = code;
+          vak.append(b);
+        };
+        knop('Alle');
+        for (const c of alle) knop(c, c);
+      }
+    }
+    for (const b of vak.querySelectorAll('button')) {
+      const aan = b.dataset.code ? this.kies.has(b.dataset.code) : !this.kies.size;
+      if (b.getAttribute('aria-pressed') !== String(aan)) b.setAttribute('aria-pressed', String(aan));
+    }
+  },
+
+  destroy(Ext) {
+    this.aan = false;
+    this._stop?.();
+    Ext.root.removeAttribute('data-ext-filterbalk');
+    document.getElementById('ext-filterbalk')?.remove();
+    document.querySelectorAll('[data-ext-gefilterd]').forEach((r) => r.removeAttribute('data-ext-gefilterd'));
+    this.kies.clear();
+    this._groep = null;
+  },
+});

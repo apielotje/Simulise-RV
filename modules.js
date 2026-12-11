@@ -10,6 +10,7 @@ globalThis.MODULES = [
   { id: 'klassen', naam: 'Klassen', uitleg: 'Knoppen op je startpagina naar de opdrachten van RV1A, RV1B, RV2A, RV2B, RV3A en RV4A', sleutel: 'klassen' },
   { id: 'compact', naam: 'Compacte opdrachten', uitleg: 'Opdrachtenpagina van een groep kleiner: smallere kolommen en lagere rijen, zodat er meer op je scherm past', sleutel: 'compact' },
   { id: 'inklappen', naam: 'Secties inklappen', uitleg: 'Klik op Meetmomenten, Opdrachten of een plan op de opdrachtenpagina om die sectie in of uit te klappen', sleutel: 'inklappen' },
+  { id: 'filterbalk', naam: 'Eigen filterbalk', uitleg: 'Op de opdrachtenpagina: knoppen naar je klassen en filters per module (M01, M02, ...) in plaats van het filterveld van Simulise', sleutel: 'filterbalk' },
 ];
 
 /* Instellingen (chrome.storage.sync) met hun standaardwaarde. */
@@ -19,4 +20,5 @@ globalThis.STANDAARD = {
   klassen: true,
   compact: true,
   inklappen: true,
+  filterbalk: true,
 };

@@ -13,6 +13,13 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
   actief en er staat een tegel met /assignments/assigned; de balk komt voor `div.p-0` (het tegelblok) en verschijnt pas
   na het ophalen van de klassen.
+- `klassenlijst.js` (`ExtKlassen`): KLASSEN, id's op naam, klassenCache; gedeeld door klassen en filterbalk.
+- `modules/filterbalk.js`: verbergt de filterbalk van Simulise (`.row:has(.selectize-eloGroupAssignments)`) en zet
+  er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per M-code uit de titels (`a.divider-plan`).
+  Titels in het echt: "RV26-M01-...", "... M1 (Cohort 2026)", "RV25 M5 ...", "RV2-M7 ...", "Module 2 ..." -> M01 etc.
+  Rijen verbergen met `data-ext-gefilterd`; lege secties en hun tussenrij ook. Filter niet onthouden.
+- `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
+  onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.

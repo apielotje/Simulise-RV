@@ -1,10 +1,5 @@
 /* Klassen op de startpagina: een balk met knoppen naar de opdrachten van je klassen (RV1A, RV1B, ...).
- * Elke knop gaat naar /groups/school/<id>/assignments?filters= van die klas.
- *
- * De id's staan niet vast in de code: de module zoekt de klassen op naam op tussen je eigen groepen in Simulise
- * (dezelfde vraag als de app, viewer.groupsByType met only SCHOOL_GROUP). Gearchiveerde groepen (eerdere schooljaren,
- * vaak met dezelfde naam) vallen weg. Zo blijft het werken als een klas een nieuw schooljaar een nieuwe id krijgt.
- * Onthouden in chrome.storage.local klassenCache = { tijd, lijst: [{ id, naam }] }: alleen klasnamen, 6 uur houdbaar.
+ * Elke knop gaat naar /groups/school/<id>/assignments?filters= van die klas. Welke klassen en hun id's: klassenlijst.js.
  *
  * De startpagina herkennen: Simulise heeft er geen eigen adres voor (een profiel van een student staat ook onder
  * /@naam). Daarom: de tegels (.s-card) staan in beeld, en het menu-item Start (li[data-page="dashboard"]) is actief,
@@ -14,11 +9,6 @@
  */
 Ext.register({
   id: 'klassen',
-  KLASSEN: ['RV1A', 'RV1B', 'RV2A', 'RV2B', 'RV3A', 'RV4A'],   // pas deze lijst aan voor andere klassen
-  HOUDBAAR: 6 * 60 * 60 * 1000,
-  VRAAG: `query extKlassen($page: Int, $perPage: Int!, $filters: [String!]!, $only: GroupType!) {
-    viewer { id groupsByType(page: $page, first: $perPage, filters: $filters, only: $only) {
-      data { __typename ... on SchoolGroup { id name isArchived } } paginatorInfo { hasMorePages } } } }`,
   CSS: `
     :host { all: initial; display: block; margin: 0 0 16px; }
     .balk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 10px;
@@ -66,49 +56,25 @@ Ext.register({
   },
 
   async vul(balk) {
-    let groepen;
-    try { groepen = await this.groepen(); }
+    let klassen;
+    try { klassen = await ExtKlassen.lijst(this.Ext); }
     catch (e) { balk.querySelector('.melding').textContent = `Klassen niet geladen: ${e.message}`; return; }
     balk.querySelector('.melding').remove();
-    for (const code of this.KLASSEN) {
-      const g = this.zoek(groepen, code);
-      if (g) {
+    for (const k of klassen) {
+      if (k.id) {
         const a = document.createElement('a');
-        a.href = `/groups/school/${encodeURIComponent(g.id)}/assignments?filters=`;
-        a.textContent = code;
-        a.title = `Opdrachten van ${g.naam}`;
+        a.href = ExtKlassen.adres(k.id);
+        a.textContent = k.code;
+        a.title = `Opdrachten van ${k.naam}`;
         balk.append(a);
       } else {
         const s = document.createElement('span');
         s.className = 'klas';
-        s.textContent = code;
-        s.title = `${code} staat niet tussen je groepen in Simulise (of is gearchiveerd)`;
+        s.textContent = k.code;
+        s.title = `${k.code} staat niet tussen je groepen in Simulise (of is gearchiveerd)`;
         balk.append(s);
       }
     }
-  },
-
-  /* De groep bij een klascode: eerst een precies gelijke naam, anders een naam waar de code als los woord in staat. */
-  zoek(groepen, code) {
-    const c = code.toLowerCase();
-    const los = new RegExp(`(^|[^a-z0-9])${c}([^a-z0-9]|$)`, 'i');
-    return groepen.find((g) => g.naam.toLowerCase() === c) || groepen.find((g) => los.test(g.naam));
-  },
-
-  /* Je huidige groepen (niet gearchiveerd), uit de cache of van Simulise. */
-  async groepen() {
-    const { klassenCache: c } = await chrome.storage.local.get('klassenCache');
-    if (c?.lijst?.length && Date.now() - c.tijd < this.HOUDBAAR) return c.lijst;
-    const lijst = [];
-    for (let page = 1; page <= 5; page++) {
-      const r = await this.Ext.gql('extKlassen', this.VRAAG, { page, perPage: 50, filters: [], only: 'SCHOOL_GROUP' });
-      const g = r.data?.viewer?.groupsByType;
-      if (!g) throw new Error(r.errors?.[0] || 'geen antwoord van Simulise');
-      for (const x of g.data || []) if (x?.id && x.name && !x.isArchived) lijst.push({ id: String(x.id), naam: String(x.name).slice(0, 60) });
-      if (!g.paginatorInfo?.hasMorePages) break;
-    }
-    await chrome.storage.local.set({ klassenCache: { tijd: Date.now(), lijst } });
-    return lijst;
   },
 
   destroy() {

@@ -40,7 +40,10 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   .rotated-header-content { width: 200px; transform: translateX(75px) rotate(-45deg); padding-right: 50px; line-height: 4; }
   .table-group-assignments-overview td { height: 51px; padding: 5px 10px; }
   .full-column-size > a { display: flex; height: 100%; } .td-small { display: block; }
-</style></head><body><section id="content"><div class="panel"><section class="panel-body">
+</style></head><body><section id="content"><section id="content-wrapper" class="wrapper">
+  <div class="row m-b"><div class="col-lg-12"><div class="input-group"><div class="selectize-control selectize-eloGroupAssignments">
+    <input placeholder="Filter..."></div></div></div></div>
+  <div class="row"><div class="col-lg-12"><div class="panel"><section class="panel-body">
   <table class="table table-group-assignments-overview rotated-header"><thead><tr class="bg-white sticky top">
     <th class="bg-white sticky left top"></th>
     <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Een</div></a></div></th>
@@ -48,17 +51,20 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   </tr></thead><tbody>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Meetmomenten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen bij de opleiding.</small></td><td></td><td></td></tr>
-    <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment 1</a></div></td>
+    <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M01-Pitstopweek</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
     <tr id="tussen"><td colspan="3" style="padding-top: 11px;"></td></tr>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Opdrachten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen niet bij een plan.</small></td><td></td><td></td></tr>
-    <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Opdracht 1</a>
+    <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Module 2 opdracht kunstenaar</a>
       <small class="text-muted reviewers"><strong>Beoordelaars: 2</strong><br><a><small>Deadline: 1-1-2027</small></a></small></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
-  </tbody></table></section></div></section></body></html>`;
+    <tr id="rij-x"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Presentatie: Klaar voor stage</a></div></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+  </tbody></table></section></div></div></div></section></section></body></html>`;
 
 // Groepen van de docent, zoals viewer.groupsByType ze geeft: een oude RV1A (gearchiveerd), geen RV4A, een naam met jaartal.
 const GROEPEN = [
@@ -192,7 +198,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 5, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 6, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -280,8 +286,31 @@ const GROEPEN = [
   check(m.kolom === 75 && m.rij >= 51 && m.uitleg === 'block', `compact uit: opdrachtenpagina weer zoals Simulise hem maakt (${JSON.stringify(m)})`);
   await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
 
-  // ---------- Secties inklappen ----------
   const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
+
+  // ---------- Eigen filterbalk ----------
+  const fb = op.locator('#ext-filterbalk');
+  await fb.locator('.klassen a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await op.evaluate(() => getComputedStyle(document.querySelector('.selectize-eloGroupAssignments').closest('.row')).display === 'none'), 'filterbalk van Simulise verborgen');
+  check(await op.evaluate(() => document.getElementById('ext-filterbalk')?.nextElementSibling?.querySelector('.selectize-eloGroupAssignments') != null), 'eigen filterbalk staat op die plek');
+  const fbKlassen = await fb.locator('.klassen a').evaluateAll((as) => as.map((a) => [a.textContent, a.className]));
+  check(JSON.stringify(fbKlassen) === JSON.stringify([['RV1A', 'nu'], ['RV1B', ''], ['RV2A', ''], ['RV2B', ''], ['RV3A', '']]), `filterbalk: klassen van de startpagina, huidige klas gemarkeerd (${JSON.stringify(fbKlassen)})`);
+  const fbKnoppen = await fb.locator('.modules button').allTextContents();
+  check(JSON.stringify(fbKnoppen) === JSON.stringify(['Alle', 'M01', 'M02']), `filterbalk: M-codes uit de titels (${JSON.stringify(fbKnoppen)})`);
+  await fb.locator('.modules button', { hasText: 'M02' }).click();
+  check(await zichtbaar('rij') && !(await zichtbaar('rij-m')) && !(await zichtbaar('rij-x')), 'M02 aan: alleen opdrachten van M02 (zonder M-code valt weg)');
+  check(!(await op.evaluate(() => getComputedStyle(document.querySelector('tr.active')).display !== 'none')) && !(await zichtbaar('tussen')), 'lege sectie Meetmomenten verdwijnt met zijn tussenrij');
+  check((await fb.locator('.telling').textContent()) === '1 van 3 opdrachten', `telling (${await fb.locator('.telling').textContent()})`);
+  await fb.locator('.modules button', { hasText: 'M01' }).click();
+  check(await zichtbaar('rij') && await zichtbaar('rij-m') && !(await zichtbaar('rij-x')), 'M01 erbij: meerdere modules tegelijk');
+  await fb.locator('.modules button', { hasText: 'Alle' }).click();
+  check(await zichtbaar('rij') && await zichtbaar('rij-m') && await zichtbaar('rij-x') && await zichtbaar('tussen'), 'Alle: alles weer zichtbaar');
+  await sw.evaluate(() => chrome.storage.sync.set({ filterbalk: false }));
+  await op.waitForTimeout(300);
+  check((await fb.count()) === 0 && await op.evaluate(() => getComputedStyle(document.querySelector('.selectize-eloGroupAssignments').closest('.row')).display !== 'none'), 'module uit: filterbalk van Simulise terug');
+  await sw.evaluate(() => chrome.storage.sync.set({ filterbalk: true }));
+
+  // ---------- Secties inklappen ----------
   const kopMeet = op.locator('td.divider-title', { hasText: 'Meetmomenten' });
   await kopMeet.locator('.ext-klap').waitFor({ timeout: 5000 }).catch(() => {});
   check((await op.locator('.ext-klap').count()) === 2, 'elke sectiekop krijgt een pijltje');
