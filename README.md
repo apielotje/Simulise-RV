@@ -3,13 +3,14 @@
 Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal in je browser.
 
 ## Installeren
-1. Pak de zip uit in een map die blijft staan.
+1. Clone deze repo (`git clone https://github.com/apielotje/Simulise-RV`) of download hem als zip en pak die uit,
+   in een map die blijft staan.
 2. Ga naar `chrome://extensions` en zet rechtsboven **Ontwikkelaarsmodus** aan.
 3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
 4. Open Simulise. Het zijpaneel open je met de knop **Extensie** (tandwiel) onderaan het menu van Simulise,
    of met het icoon van de extensie (puzzelstukje, eventueel vastpinnen).
 
-Na een wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` en herlaad Simulise.
+Bijwerken: `git pull`. Na elke wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` en herlaad Simulise.
 
 ## Hoe het werkt
 | Bestand | Wat |
