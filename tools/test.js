@@ -103,7 +103,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
     <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1><div class="d-flex"><div id="meer-inst" class="badge-pill background-brand-success button text-white px-4 cursor-pointer">Meer instellingen bekijken</div></div></div></div></div>
-    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div style="height:300px"></div></div></div></div>
+    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div id="oms" class="rounded-content-wrapper" style="height:300px"></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -464,6 +464,10 @@ const GROEPEN = [
   await bk.waitForFunction(() => document.getElementById('ext-deadline'), null, { timeout: 5000 }).catch(() => {});
   const dl = await bk.evaluate(() => document.getElementById('ext-deadline')?.textContent);
   check(/^Deadline 5-10-2026 \d\d:45op tijd$/.test(dl || ''), `leerlijnen: deadline in de kop, op tijd ingeleverd (${dl})`);
+  check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) === 'none', 'compact: omschrijving standaard ingeklapt');
+  await bk.click('h2[data-ext-klap]');
+  await bk.waitForTimeout(200);
+  check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) !== 'none', 'compact: klik op Omschrijving klapt uit');
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));

@@ -119,9 +119,9 @@ html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop)::before { conte
   background: linear-gradient(90deg, rgba(20,26,38,.94) 0%, rgba(20,26,38,.86) 50%, rgba(20,26,38,.35) 100%); }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .back-to-overview, html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) > .d-lg-flex { display: none !important; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details { position: relative !important; z-index: 1; width: 100% !important; max-width: none !important; margin: 0 !important;
-  padding: 0 28px !important; align-self: center !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important;
+  padding: 0 28px !important; align-self: center !important; display: grid !important; grid-template-columns: auto minmax(320px, 1fr) !important;
   column-gap: 56px !important; row-gap: 6px !important; align-items: center !important; }
-html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; max-width: 560px; }
+html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > #ext-ll-kop { grid-column: 1; grid-row: 1 / span 3; margin: 0 !important; max-width: min(560px, 55vw); }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details > :not(#ext-ll-kop) { grid-column: 2; margin: 0 !important; padding: 0 !important; }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details h1 { font-size: 24px !important; line-height: 1.2 !important; color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-details .footer-details { font-size: 12px !important; color: rgba(255,255,255,.8) !important; }
@@ -140,3 +140,17 @@ html[data-ext-compact] .assignment-details .badge-pill.background-brand-success.
 #ext-deadline::before { content: '\23F0'; font-size: 11px; }
 #ext-deadline b { color: #fff; border-radius: 8px; padding: 0 6px; font-size: 10px; }
 #ext-deadline b.laat { background: #d0463b; } #ext-deadline b.optijd { background: #3c9a5f; }
+
+/* Opdrachtstuk op het bekijkscherm slanker: tekst 13px, kleinere koppen, minder witruimte. Omschrijving in te klappen
+ * (compact.js zet data-ext-klap op de kop en data-ext-dicht op het blok; standaard dicht). */
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width { font-size: 13px !important; line-height: 1.45 !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 { margin-bottom: 14px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 > h2 { font-size: 15px !important; font-weight: 600 !important; margin: 14px 0 6px !important; color: #4b5563 !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper { padding: 8px 14px !important; font-size: 13px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper.spacing-top-20 { margin-top: 10px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper p, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper ul, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper ol { margin: 0 0 6px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper h1, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper h2, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper h3, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper h4 { font-size: 14px !important; margin: 8px 0 4px !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 > h2[data-ext-klap] { cursor: pointer; user-select: none; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 > h2[data-ext-klap]::before { content: '\25BE'; display: inline-block; width: 14px; transition: transform .15s; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > h2[data-ext-klap]::before { transform: rotate(-90deg); }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > :not(h2) { display: none !important; }
