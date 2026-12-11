@@ -8,7 +8,7 @@ globalThis.MODULES = [
   { id: 'hulpknop', naam: 'Hulpknop verbergen', uitleg: 'Verbergt de zwevende knop "Hulp nodig?" van Simulise', sleutel: 'hulpknopWeg' },
   { id: 'wachtteller', naam: 'Wachtteller', uitleg: 'Knopje rechtsonder met het aantal inleveringen dat op jou wacht', sleutel: 'wachtteller' },
   { id: 'klassen', naam: 'Klassen', uitleg: 'Knoppen op je startpagina naar de opdrachten van RV1A, RV1B, RV2A, RV2B, RV3A en RV4A', sleutel: 'klassen' },
-  { id: 'compact', naam: 'Compacte opdrachten', uitleg: 'Opdrachtenpagina van een groep kleiner (smallere kolommen, lagere rijen); op het bekijkscherm de kop als kaartje links met de omschrijving ernaast', sleutel: 'compact' },
+  { id: 'compact', naam: 'Compacte opdrachten', uitleg: 'Opdrachtenpagina van een groep kleiner (smallere kolommen, lagere rijen); op het bekijkscherm een smalle lijst met korte namen', sleutel: 'compact' },
   { id: 'inklappen', naam: 'Secties inklappen', uitleg: 'Klik op Meetmomenten, Opdrachten of een plan op de opdrachtenpagina om die sectie in of uit te klappen', sleutel: 'inklappen' },
   { id: 'slank', naam: 'Slanke bovenbalk', uitleg: 'Bovenbalk en paginakop (zoals Groepen met de tabs) minder hoog met kleinere icoontjes; met ingeklapte zijbalk alleen het logo op donker', sleutel: 'slank' },
   { id: 'leerlijnen', naam: 'Leerlijnen bij beoordelingen', uitleg: 'Op de opdrachtenpagina: afgeronde beoordelingen oranje of rood als niet alle leerlijnen gehaald zijn, en bij aanwijzen het niveau per leerlijn', sleutel: 'leerlijnen' },

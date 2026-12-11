@@ -90,20 +90,6 @@ html[data-ext-leerlijnen] .item[data-ext-ll="deels"] .user-status i { color: #c2
 html[data-ext-leerlijnen] .item[data-ext-ll="weinig"] .user-status { background-color: #f6c9c4 !important; color: #b0362c !important; }
 html[data-ext-leerlijnen] .item[data-ext-ll="weinig"] .user-status i { color: #b0362c !important; }
 
-/* Compact ook op het bekijk- en beoordeelscherm: de kop (afbeelding, titel, labels) als kaart van 320px links, de
- * omschrijving en de rest ernaast. De kolom naast .review-group-panel wordt een rij. */
-html[data-ext-compact] .review-group-panel + .flex-column { flex-direction: row !important; align-items: flex-start !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper { flex: 0 0 320px !important; width: 320px !important; margin: 15px 0 0 15px !important; position: sticky !important; top: 15px; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .width-filling-header { height: var(--ext-hoogte, auto) !important; min-height: 150px !important; border-radius: 8px !important; overflow: hidden; padding: 0 !important; display: flex !important; align-items: flex-end !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .back-to-overview, html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .d-lg-flex { display: none !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .assignment-details { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 40px 12px 10px !important; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .assignment-details h1 { font-size: 17px !important; line-height: 1.25 !important; margin: 0 0 6px !important; padding: 0 !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .assignment-details .badge { font-size: 10px !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .footer-details { margin-top: 6px !important; font-size: 11px !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .full-width-wrapper .footer-details .pull-right { float: none !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width { flex: 1 1 auto !important; min-width: 0 !important; margin: 0 !important; padding-top: 15px !important; padding-left: 15px !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width h2 { font-size: 16px !important; margin-bottom: 6px !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .spacing-bottom-30 { margin-bottom: 15px !important; }
 /* Lijst met studenten op het bekijkscherm compact: rijen van 45 naar 26px. De student die je nu bekijkt (.item.selected,
  * een div zonder link): naamvak blauw met witte vette naam; het statusvakje houdt zijn eigen kleur (en die van de
  * leerlijnen). */
@@ -115,3 +101,11 @@ html[data-ext-compact] .review-group-panel .groups-table > .item .avatar { width
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-status { width: 34px !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .usercard { background: #2f6fde !important; border-color: #2f6fde !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .user-name { color: #fff !important; font-weight: 600 !important; }
+/* Korte namen (voornaam + eerste letter achternaam, data-ext-kort door compact.js) en de kolom zo breed als de langste. */
+html[data-ext-compact] .review-group-panel .groups-table > .item .user-name[data-ext-kort] { font-size: 0 !important; }
+html[data-ext-compact] .review-group-panel .groups-table > .item .user-name[data-ext-kort]::before { content: attr(data-ext-kort); font-size: 12.5px; white-space: nowrap; }
+html[data-ext-compact] .review-group-panel.expanded { width: max-content !important; min-width: 0 !important; flex: none !important; }
+html[data-ext-compact] .review-group-panel.expanded > * { width: auto !important; }
+html[data-ext-compact] .review-group-panel.expanded .groups-table { width: max-content !important; }
+html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { width: 100% !important; }
+html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }

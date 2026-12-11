@@ -98,7 +98,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   <div class="review-group-panel"><div class="groups-table">
     <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
     <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
-    <div id="li-nu" class="selected item"><div class="usercard"><div class="user-name selected">Student</div></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></div>
+    <div id="li-nu" class="selected item"><div class="usercard"><div class="user-name selected">Anna van Dijk</div></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></div>
     <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
@@ -446,13 +446,10 @@ const GROEPEN = [
   await bk.waitForTimeout(300);
   const bkKaart = await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/1 van 3 leerlijnen al beoordeeld/.test(bkKaart), `leerlijnen: venstertje in de lijst op het bekijkscherm (${JSON.stringify(bkKaart)})`);
-  const bkKop = await bk.evaluate(() => { const k = document.querySelector('.full-width-wrapper').getBoundingClientRect(), o = document.querySelector('.fluid-container-max-width').getBoundingClientRect();
-    const b = document.querySelector('.spacing-bottom-30').getBoundingClientRect();
-    return { breed: Math.round(k.width), naast: o.left >= k.right && o.top < k.bottom, onder: Math.round(k.bottom), omsOnder: Math.round(b.bottom) }; });
-  check(bkKop.breed === 320 && Math.abs(bkKop.onder - bkKop.omsOnder) <= 1 && bkKop.naast, `compact: kop op het bekijkscherm als kaartje links, omschrijving ernaast, even hoog (${JSON.stringify(bkKop)})`);
   const nu = await bk.evaluate(() => { const e = document.getElementById('li-nu'); return { kaart: getComputedStyle(e.querySelector('.usercard')).backgroundColor, naam: getComputedStyle(e.querySelector('.user-name')).color,
     status: getComputedStyle(e.querySelector('.user-status')).backgroundColor, ll: e.getAttribute('data-ext-ll'), hoog: Math.round(e.getBoundingClientRect().height) }; });
   check(nu.kaart === 'rgb(47, 111, 222)' && nu.naam === 'rgb(255, 255, 255)' && nu.ll === 'deels' && nu.status === 'rgb(251, 224, 191)' && nu.hoog === 26, `compact: huidige student blauw met witte naam, status in leerlijnkleur, rij 26px (${JSON.stringify(nu)})`);
+  check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'); return e.getAttribute('data-ext-kort') === 'Anna D.' && getComputedStyle(e, '::before').content === '"Anna D."'; }), 'compact: korte naam in de lijst (voornaam + letter)');
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);
