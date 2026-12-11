@@ -308,6 +308,22 @@ const GROEPEN = [
   check(await zichtbaar('rij') && await zichtbaar('rij-m') && !(await zichtbaar('rij-b')) && !(await zichtbaar('rij-x')), 'M01 erbij: RV-meetmoment M01, niet burgerschap M1 of Module 1 Nederlands');
   await fb.locator('.modules button', { hasText: 'Alle' }).click();
   check(await zichtbaar('rij') && await zichtbaar('rij-m') && await zichtbaar('rij-b') && await zichtbaar('rij-x') && await zichtbaar('tussen'), 'Alle: alles weer zichtbaar');
+  // Onthouden bij wisselen van klas
+  await fb.locator('.modules button', { hasText: 'M02' }).click();
+  await op.goto('https://ma.simulise.com/groups/school/id-rv1b/assignments?filters=');
+  await op.waitForFunction(() => document.getElementById('rij-m')?.hasAttribute('data-ext-gefilterd'), null, { timeout: 5000 }).catch(() => {});
+  check(await zichtbaar('rij') && !(await zichtbaar('rij-m')) && (await fb.locator('.modules button[aria-pressed="true"]').allTextContents()).join() === 'M02'
+    && (await fb.locator('.klassen a.nu').textContent()) === 'RV1B', 'filter M02 blijft aan na wisselen naar een andere klas');
+  // Een onthouden module die deze klas niet heeft: niet alles verbergen, wel bewaren
+  await sw.evaluate(() => chrome.storage.local.set({ mFilter: ['M05'] }));
+  await op.reload();
+  await fb.locator('.modules button').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await op.waitForTimeout(400);
+  check(await zichtbaar('rij') && await zichtbaar('rij-m') && (await fb.locator('.modules button[aria-pressed="true"]').allTextContents()).join() === 'Alle',
+    'onthouden module die deze klas niet heeft: alles zichtbaar');
+  check(JSON.stringify((await sw.evaluate(() => chrome.storage.local.get('mFilter'))).mFilter) === '["M05"]', 'en die module blijft bewaard voor een andere klas');
+  await fb.locator('.modules button', { hasText: 'Alle' }).click();
+  check(JSON.stringify((await sw.evaluate(() => chrome.storage.local.get('mFilter'))).mFilter) === '[]', 'Alle zet het onthouden filter helemaal uit');
   await sw.evaluate(() => chrome.storage.sync.set({ filterbalk: false }));
   await op.waitForTimeout(300);
   check((await fb.count()) === 0 && await op.evaluate(() => getComputedStyle(document.querySelector('.selectize-eloGroupAssignments').closest('.row')).display !== 'none'), 'module uit: filterbalk van Simulise terug');

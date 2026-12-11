@@ -7,7 +7,10 @@
  *   ("Meetmoment RV burgerschap M1 (Cohort 2026)", "Module 1 Nederlands: ...", "RV25 M5 BUR ...", "RV2-M7 ...") tellen
  *   niet mee: aan de RV-meetmomenten hangt in Simulise geen leerlijn, dus de titel is het enige kenmerk.
  *   Meerdere tegelijk aan kan; niets aan = alles zichtbaar. Al het andere valt weg zodra je filtert, net als een
- *   sectie waar dan niets meer in staat. Niet onthouden: een andere klas begint weer zonder filter.
+ *   sectie waar dan niets meer in staat.
+ *   Onthouden in chrome.storage.local mFilter = ["M01", ...], dus ook als je van klas wisselt of herlaadt. Een
+ *   onthouden module die deze klas niet heeft, telt hier niet (dan zie je alles) maar blijft bewaard voor een klas die
+ *   hem wel heeft. Alle zet het filter helemaal uit.
  * De rijen blijven van Vue: we zetten alleen data-ext-gefilterd (stijl.css verbergt die rijen). */
 Ext.register({
   id: 'filterbalk',
@@ -32,12 +35,16 @@ Ext.register({
   init(Ext) {
     this.aan = true;
     this.Ext = Ext;
-    this.kies = new Set();
+    this.kies = new Set();                      // alle gekozen modules, ook die deze klas niet heeft
     Ext.root.setAttribute('data-ext-filterbalk', '');
-    Ext.klaar(() => {
+    chrome.storage.local.get('mFilter').then(({ mFilter }) => {
       if (!this.aan) return;
-      this.pas();
-      this._stop = Ext.volg(() => this.pas(), 300);
+      if (Array.isArray(mFilter)) this.kies = new Set(mFilter.filter((c) => /^M\d{2}$/.test(c)));
+      Ext.klaar(() => {
+        if (!this.aan) return;
+        this.pas();
+        this._stop = Ext.volg(() => this.pas(), 300);
+      });
     });
   },
 
@@ -60,7 +67,7 @@ Ext.register({
     const tabel = this.tabel();
     if (!tabel) { host?.remove(); this._groep = null; return; }
     const groep = this.groepId();
-    if (groep !== this._groep) { this._groep = groep; this.kies.clear(); host?.remove(); host = null; }
+    if (groep !== this._groep) { this._groep = groep; host?.remove(); host = null; }   // andere klas: balk opnieuw (klassenknoppen)
 
     // Plek: waar de filterbalk van Simulise stond, anders direct boven het blok met de tabel.
     const simulise = document.querySelector('.selectize-eloGroupAssignments')?.closest('.row');
@@ -87,6 +94,7 @@ Ext.register({
       if (!b) return;
       if (b.dataset.code) { if (this.kies.has(b.dataset.code)) this.kies.delete(b.dataset.code); else this.kies.add(b.dataset.code); }
       else this.kies.clear();
+      chrome.storage.local.set({ mFilter: [...this.kies].sort() });
       const t = this.tabel();
       if (t) this.filter(t);
     });
@@ -130,29 +138,29 @@ Ext.register({
     }
 
     const alle = [...new Set(secties.flatMap((s) => s.rijen.map((r) => r.code)).filter(Boolean))].sort();
-    for (const c of [...this.kies]) if (!alle.includes(c)) this.kies.delete(c);
-    this.knoppen(alle);
+    const actief = new Set(alle.filter((c) => this.kies.has(c)));   // wat in deze klas telt
+    this.knoppen(alle, actief);
 
     let zichtbaar = 0, totaal = 0;
     for (const s of secties) {
       let hier = 0;
       for (const { rij, code } of s.rijen) {
-        const ok = !this.kies.size || this.kies.has(code);
+        const ok = !actief.size || actief.has(code);
         zet(rij, !ok);
         if (ok) hier++;
       }
       totaal += s.rijen.length;
       zichtbaar += hier;
-      const leeg = this.kies.size > 0 && hier === 0;
+      const leeg = actief.size > 0 && hier === 0;
       if (s.kop) zet(s.kop, leeg);
       for (const t of s.tussen) zet(t, leeg);
     }
     const telling = this.balk?.querySelector('.telling');
-    const tekst = this.kies.size ? `${zichtbaar} van ${totaal} opdrachten` : '';
+    const tekst = actief.size ? `${zichtbaar} van ${totaal} opdrachten` : '';
     if (telling && telling.textContent !== tekst) telling.textContent = tekst;
   },
 
-  knoppen(alle) {
+  knoppen(alle, actief) {
     const vak = this.balk?.querySelector('.modules');
     if (!vak) return;
     const sleutel = alle.join(',');
@@ -174,7 +182,7 @@ Ext.register({
       }
     }
     for (const b of vak.querySelectorAll('button')) {
-      const aan = b.dataset.code ? this.kies.has(b.dataset.code) : !this.kies.size;
+      const aan = b.dataset.code ? actief.has(b.dataset.code) : !actief.size;
       if (b.getAttribute('aria-pressed') !== String(aan)) b.setAttribute('aria-pressed', String(aan));
     }
   },

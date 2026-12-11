@@ -20,7 +20,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   pitstop of finish. Niet: "Meetmoment RV burgerschap M1 (Cohort 2026)", "Module 1 Nederlands", "RV25 M5 BUR",
   "RV2-M7" (wens gebruiker). In Simulise hangt aan de RV-meetmomenten geen leerlijn (filteropties, optgroup skills),
   dus de titel is het enige kenmerk.
-  Rijen verbergen met `data-ext-gefilterd`; lege secties en hun tussenrij ook. Filter niet onthouden.
+  Rijen verbergen met `data-ext-gefilterd`; lege secties en hun tussenrij ook. Gekozen modules onthouden in
+  chrome.storage.local `mFilter` (over klassen heen); telt per klas alleen wat daar bestaat.
 - `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
   onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
