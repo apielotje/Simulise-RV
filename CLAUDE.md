@@ -9,7 +9,11 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `brug.js` (world MAIN): GraphQL met de sessie van de app, via postMessage `ext-gql` / `ext-gql-antwoord`
 - `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page); `bijwerken.js` + `github.js`: bijwerken vanaf deze openbare repo
+- `paneel.html/.js`: zijpaneel (ook options_page). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+  port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
+  of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
+  de themakleur van Chrome is niet uit te lezen.
+- `bijwerken.js` + `github.js`: bijwerken vanaf deze openbare repo
   zonder token. Versie en bestanden via raw.githubusercontent.com (geen grens), de API alleen voor commit en
   bestandslijst (2 vragen per update; zonder token 60 per uur per internetadres, collega's delen dat op school).
   Tak in chrome.storage.local `ghTak`. De extensiemap (map.js, `ExtMap`, handle in IndexedDB `simulise-rv`) kies je

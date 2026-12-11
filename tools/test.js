@@ -146,6 +146,29 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
   check((await page.locator('#ext-wachtteller').count()) === 1, 'aanzetten in het zijpaneel zet de wachtteller terug');
 
+  // Knop Extensie als schakelaar, met het echte zijpaneel: de eerdere klik heeft het geopend en paneel.js heeft zich
+  // bij de achtergrond gemeld. Een klik sluit het (paneel.js doet window.close()), de volgende opent het weer.
+  const panelen = () => sw.evaluate(() => openPanelen.size);
+  const wachtPanelen = async (n) => { for (let i = 0; i < 30 && (await panelen()) !== n; i++) await page.waitForTimeout(100); return (await panelen()) === n; };
+  check(await wachtPanelen(1), 'zijpaneel open en gemeld bij de achtergrond');
+  await page.locator('li.ext-instellingen a').click();
+  check(await wachtPanelen(0), 'klik op Extensie bij een open zijpaneel sluit het');
+  await page.locator('li.ext-instellingen a').click();
+  check(await wachtPanelen(1), 'volgende klik opent het zijpaneel weer');
+  await page.locator('li.ext-instellingen a').click();
+  check(await wachtPanelen(0), 'en weer dicht');
+
+  // Kleuren van het zijpaneel volgen licht en donker van de browser
+  const achtergrond = () => paneel.evaluate(() => {
+    const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
+    return (r + g + b) / 3;
+  });
+  await paneel.emulateMedia({ colorScheme: 'dark' });
+  const donker = await achtergrond();
+  await paneel.emulateMedia({ colorScheme: 'light' });
+  const licht = await achtergrond();
+  check(donker < 60 && licht > 200, `zijpaneel volgt licht en donker van de browser (donker ${Math.round(donker)}, licht ${Math.round(licht)})`);
+
   // ---------- Bijwerken vanaf GitHub ----------
   const pn = await ctx.newPage();
   pn.on('pageerror', (e) => check(false, `scriptfout in het paneel: ${e.message}`));

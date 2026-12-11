@@ -4,22 +4,37 @@
   <meta charset="utf-8">
   <title>Simulise RV</title>
   <style>
-    body { font: 14px system-ui, sans-serif; margin: 16px auto; padding: 0 16px; max-width: 520px; color: #1e2328; }
+    /* Kleuren volgen de lichte of donkere stand van de browser. Achtergrond en tekst zijn de eigen kleuren van Chrome
+       (Canvas, CanvasText); de exacte themakleur van Chrome kan een extensie niet uitlezen. */
+    :root {
+      color-scheme: light dark;
+      --bg: Canvas; --tekst: CanvasText; --tekst-2: #5b6470;
+      --rand: #e3e6ea; --rand-2: #d4d9df; --knop: Canvas;
+      --accent: #0e8a74; --accent-tekst: #0b6f5e; --op-accent: #fff; --fout: #c93c3c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --tekst-2: #a4acb6;
+        --rand: #3a3f45; --rand-2: #4a5058; --knop: #2b2f34;
+        --accent: #3fc1a7; --accent-tekst: #5fd3bb; --op-accent: #10231f; --fout: #ef6b6b;
+      }
+    }
+    body { font: 14px system-ui, sans-serif; margin: 16px auto; padding: 0 16px; max-width: 520px; background: var(--bg); color: var(--tekst); }
     h1 { font-size: 17px; margin: 0 0 12px; }
     h2 { font-size: 15px; margin: 24px 0 8px; }
-    #lijst label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #e3e6ea; cursor: pointer; }
-    #lijst label input { margin-top: 3px; }
-    small { display: block; color: #5b6470; }
+    #lijst label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--rand); cursor: pointer; }
+    #lijst label input { margin-top: 3px; accent-color: var(--accent); }
+    small { display: block; color: var(--tekst-2); }
     p { margin: 6px 0; }
-    button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #d4d9df; background: #fff; cursor: pointer; }
-    button:hover { border-color: #0e8a74; }
-    button.opvallend { background: #0e8a74; border-color: #0e8a74; color: #fff; }
+    button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--rand-2); background: var(--knop); color: var(--tekst); cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.opvallend { background: var(--accent); border-color: var(--accent); color: var(--op-accent); }
     button:disabled { opacity: .6; cursor: wait; }
-    #bw-melding { min-height: 1.4em; color: #0b6f5e; }
-    #bw-melding.fout { color: #c93c3c; }
-    details { margin-top: 12px; border-top: 1px solid #e3e6ea; padding-top: 8px; }
-    summary { cursor: pointer; color: #5b6470; }
-    input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid #d4d9df; border-radius: 6px; }
+    #bw-melding { min-height: 1.4em; color: var(--accent-tekst); }
+    #bw-melding.fout { color: var(--fout); }
+    details { margin-top: 12px; border-top: 1px solid var(--rand); padding-top: 8px; }
+    summary { cursor: pointer; color: var(--tekst-2); }
+    input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid var(--rand-2); border-radius: 6px; background: Field; color: FieldText; }
     .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   </style>
 </head>

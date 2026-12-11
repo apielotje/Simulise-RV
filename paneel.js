@@ -18,3 +18,17 @@
     lijst.append(label);
   }
 })();
+
+/* Als zijpaneel (niet als tabblad): verbinding met background.js houden, zodat de knop Extensie in Simulise weet dat
+ * het paneel open is. Op een tweede klik vraagt background.js het paneel te sluiten. */
+(async () => {
+  if (await chrome.tabs.getCurrent()) return;   // als tabblad geopend: niet meedoen
+  const { id: windowId } = await chrome.windows.getCurrent();
+  const verbind = () => {
+    const port = chrome.runtime.connect({ name: 'zijpaneel' });
+    port.postMessage({ windowId });
+    port.onMessage.addListener((b) => { if (b?.type === 'sluit') window.close(); });
+    port.onDisconnect.addListener(() => setTimeout(verbind, 200));   // achtergrond herstart: opnieuw melden
+  };
+  verbind();
+})();

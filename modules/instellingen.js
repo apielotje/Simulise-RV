@@ -1,4 +1,4 @@
-/* Knop "Extensie" (tandwiel) onderaan het menu van Simulise. Een klik opent het zijpaneel.
+/* Knop "Extensie" (tandwiel) onderaan het menu van Simulise. Een klik opent het zijpaneel, nog een klik sluit het.
  * Deze module staat bewust niet in MODULES (modules.js): dan staat hij altijd aan en kun je jezelf niet buitensluiten.
  *
  * De knop staat in een eigen lijstje (ul.nav.nav-main.ext-menu) direct ná het menu van Simulise, niet ín dat menu.
@@ -26,7 +26,7 @@ Ext.register({
     li.className = 'ext-instellingen';
     const a = document.createElement('a');
     a.href = '#';
-    a.title = 'Instellingen van Simulise RV';
+    a.title = 'Instellingen van Simulise RV openen of sluiten';
     const i = document.createElement('i');
     i.className = 'fa fa-fw fa-cog';
     const span = document.createElement('span');
