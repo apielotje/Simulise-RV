@@ -103,7 +103,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
     <div class="assignment-details"><h1>Meetmoment</h1></div></div></div>
-    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2></div></div></div>
+    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div style="height:300px"></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -447,8 +447,9 @@ const GROEPEN = [
   const bkKaart = await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/1 van 3 leerlijnen al beoordeeld/.test(bkKaart), `leerlijnen: venstertje in de lijst op het bekijkscherm (${JSON.stringify(bkKaart)})`);
   const bkKop = await bk.evaluate(() => { const k = document.querySelector('.full-width-wrapper').getBoundingClientRect(), o = document.querySelector('.fluid-container-max-width').getBoundingClientRect();
-    return { breed: Math.round(k.width), hoog: Math.round(k.height), naast: o.left >= k.right && o.top < k.bottom }; });
-  check(bkKop.breed === 320 && bkKop.hoog < 250 && bkKop.naast, `compact: kop op het bekijkscherm als kaartje links, omschrijving ernaast (${JSON.stringify(bkKop)})`);
+    const b = document.querySelector('.spacing-bottom-30').getBoundingClientRect();
+    return { breed: Math.round(k.width), naast: o.left >= k.right && o.top < k.bottom, onder: Math.round(k.bottom), omsOnder: Math.round(b.bottom) }; });
+  check(bkKop.breed === 320 && Math.abs(bkKop.onder - bkKop.omsOnder) <= 1 && bkKop.naast, `compact: kop op het bekijkscherm als kaartje links, omschrijving ernaast, even hoog (${JSON.stringify(bkKop)})`);
   check(await bk.evaluate(() => getComputedStyle(document.querySelector('#li-nu .user-status')).backgroundColor) === 'rgb(47, 111, 222)', 'compact: student die je bekijkt blauw in de lijst');
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
