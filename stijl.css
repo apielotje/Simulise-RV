@@ -174,3 +174,7 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width h3.collapsable .circle-button i { padding: 0 !important; line-height: 24px !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .upload-container.my-3 { margin: 6px 0 !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .assignment-deliverable-items:has(> .expanded-preview) > .flex-tile { display: none !important; }
+/* Feedback-wolkjes over de hele breedte van de smalle kolom (Simulise: max 80%). */
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item { max-width: 100% !important; width: 100% !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item > .content, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item > .content > .d-flex.flex-column { flex: 1 1 auto !important; min-width: 0 !important; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item .text { width: 100% !important; box-sizing: border-box; }
