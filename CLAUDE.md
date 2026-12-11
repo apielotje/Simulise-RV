@@ -9,8 +9,11 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `brug.js` (world MAIN): GraphQL met de sessie van de app, via postMessage `ext-gql` / `ext-gql-antwoord`
 - `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page); `bijwerken.js` + `github.js`: bijwerken vanaf deze privérepo
-  met een fine-grained token (chrome.storage.local `ghToken`, tak `ghTak`), map-handle in IndexedDB `simulise-rv`
+- `paneel.html/.js`: zijpaneel (ook options_page); `bijwerken.js` + `github.js`: bijwerken vanaf deze openbare repo
+  zonder token. Versie en bestanden via raw.githubusercontent.com (geen grens), de API alleen voor commit en
+  bestandslijst (2 vragen per update; zonder token 60 per uur per internetadres, collega's delen dat op school).
+  Tak in chrome.storage.local `ghTak`, map-handle in IndexedDB `simulise-rv`.
+- De repo is openbaar: nooit tokens, wachtwoorden of studentgegevens committen.
 - `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub
 
 ## Regels

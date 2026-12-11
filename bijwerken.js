@@ -7,8 +7,9 @@
  * Twee knoppen: "Nu bijwerken" alleen als het versienummer op GitHub hoger is; "Geforceerd bijwerken" (Ontwikkelaar)
  * altijd, ook zonder nieuw versienummer, vanaf de gekozen tak (handig tijdens het ontwikkelen).
  *
- * Werkwijze: laatste commit van de tak opvragen, de lijst met bestanden (git tree) ophalen, per bestand de git-hash van het
- * bestand op schijf vergelijken en alleen wat anders is downloaden. Pas als alles binnen is wordt er geschreven,
+ * Werkwijze: laatste commit van de tak opvragen, de lijst met bestanden (git tree) ophalen (twee vragen aan de API),
+ * per bestand de git-hash van het bestand op schijf vergelijken en alleen wat anders is downloaden (van
+ * raw.githubusercontent.com, bij die commit). Pas als alles binnen is wordt er geschreven,
  * manifest.json als laatste, zodat een afgebroken download niets half achterlaat. Er wordt niets verwijderd.
  */
 (() => {
@@ -78,7 +79,7 @@
 
   /* ---------- Bijwerken ---------- */
   async function bijwerken(geforceerd = false) {
-    if (!map) throw new Error('Kies eerst de extensiemap (zie Instellen hieronder).');
+    if (!map) throw new Error('Kies eerst de extensiemap (zie Instellen hieronder). Dat hoeft maar één keer.');
     if (!(await toestemming(map))) throw new Error('Geen toestemming om in de extensiemap te schrijven.');
     await controleerMap(map);
 
@@ -99,7 +100,7 @@
     for (const [n, b] of lijst.entries()) {
       melding(`Vergelijken en ophalen: ${n + 1} van ${lijst.length}`);
       if ((await gitHash(map, b.path)) === b.sha) continue;   // al gelijk
-      const data = new Uint8Array(await (await GH.api(`/git/blobs/${b.sha}`, 'application/vnd.github.raw')).arrayBuffer());
+      const data = new Uint8Array(await (await GH.raw(sha, b.path)).arrayBuffer());
       nieuw.push({ pad: b.path, data });
     }
     if (!nieuw.length) melding('Alle bestanden zijn al gelijk aan GitHub.');
@@ -123,10 +124,9 @@
   }
 
   async function toon() {
-    const { update, ghToken } = await chrome.storage.local.get(['update', 'ghToken']);
+    const { update } = await chrome.storage.local.get('update');
     const s = $('bw-status');
-    if (!ghToken) s.textContent = `Versie ${huidig.version}. Stel eerst een GitHub-token in om op updates te controleren.`;
-    else if (!update) s.textContent = `Versie ${huidig.version}. Nog niet gecontroleerd.`;
+    if (!update) s.textContent = `Versie ${huidig.version}. Nog niet gecontroleerd.`;
     else if (update.fout) s.textContent = `Versie ${huidig.version}. Controleren lukte niet: ${update.fout}.`;
     else if (update.beschikbaar) s.textContent = `Versie ${update.laatste} staat klaar (je hebt ${huidig.version}).`;
     else s.textContent = `Je hebt de nieuwste versie (${huidig.version}).`;
@@ -138,11 +138,10 @@
     if (document.activeElement !== $('bw-tak')) $('bw-tak').value = ghTak || '';
     $('bw-laatst').textContent = bijgewerkt?.commit ? `Laatst bijgewerkt: ${bijgewerkt.tak} ${bijgewerkt.commit.slice(0, 7)}, ${new Date(bijgewerkt.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
     if (ghTak && ghTak !== GH.TAK) $('bw-dev').open = true;
-    $('bw-token-status').textContent = ghToken ? 'Token ingesteld.' : 'Nog geen token.';
     $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap gekozen.';
     $('bw-kies').textContent = map ? 'Andere map kiezen' : 'Extensiemap kiezen';
     $('bw-vergeet').hidden = !map;
-    if (!ghToken || !map) $('bw-instellen').open = true;
+    if (!map) $('bw-instellen').open = true;
   }
 
   const knop = (id, f) => $(id).addEventListener('click', async () => {
@@ -166,15 +165,6 @@
     melding('Controleren…');
     const s = await GH.controleer();
     melding(s.fout ? '' : s.beschikbaar ? `Versie ${s.laatste} staat klaar.` : 'Geen nieuwere versie.');
-  });
-  knop('bw-token-opslaan', async () => {
-    const t = $('bw-token').value.trim();
-    if (!t) throw new Error('Plak eerst een token.');
-    await chrome.storage.local.set({ ghToken: t });
-    $('bw-token').value = '';
-    melding('Token opgeslagen. Controleren…');
-    const s = await GH.controleer();
-    melding(s.fout ? '' : 'Token werkt.');
   });
   knop('bw-kies', async () => {
     if (typeof window.showDirectoryPicker !== 'function') throw new Error('Deze browser kan geen map kiezen.');

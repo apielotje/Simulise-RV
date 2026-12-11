@@ -3,24 +3,22 @@
 Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal in je browser.
 
 ## Installeren
-1. Clone deze repo (`git clone https://github.com/apielotje/Simulise-RV`) of download hem als zip en pak die uit,
-   in een map die blijft staan.
+1. Download de extensie: [Simulise-RV-main.zip](https://github.com/apielotje/Simulise-RV/archive/refs/heads/main.zip)
+   en pak hem uit in een map die blijft staan (bijvoorbeeld `Documenten/Simulise-RV`). Of met git:
+   `git clone https://github.com/apielotje/Simulise-RV`.
 2. Ga naar `chrome://extensions` en zet rechtsboven **Ontwikkelaarsmodus** aan.
 3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
 4. Open Simulise. Het zijpaneel open je met de knop **Extensie** (tandwiel) onderaan het menu van Simulise,
    of met het icoon van de extensie (puzzelstukje, eventueel vastpinnen).
+5. Zijpaneel > Bijwerken > Instellen > **Extensiemap kiezen**: kies dezelfde map. Eén keer; daarna werkt de
+   extensie zichzelf bij.
 
 ## Bijwerken
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan
 krijgt het icoon een oranje ↑ en klik je in het zijpaneel op **Nu bijwerken**: de gewijzigde bestanden worden in
-je extensiemap geschreven en de extensie herlaadt zichzelf. Herlaad daarna je Simulise-tabbladen.
-
-Eenmalig instellen (zijpaneel > Bijwerken > Instellen):
-1. **GitHub-token**, omdat de repo privé is. Op GitHub: Settings > Developer settings > Personal access tokens >
-   Fine-grained tokens > Generate new token. Repository access: *Only select repositories* > Simulise-RV.
-   Permissions: *Contents: Read-only*. Plak het token in het zijpaneel; het blijft op deze computer.
-2. **Extensiemap**: de map met `manifest.json` die je in `chrome://extensions` hebt geladen. Chrome vraagt bij
-   een update soms opnieuw om toestemming voor de map (één klik).
+je extensiemap geschreven en de extensie herlaadt zichzelf. **Herlaad daarna je Simulise-tabbladen**: een open
+tabblad houdt de oude versie tot je het herlaadt. Chrome vraagt bij een update soms opnieuw om toestemming voor de
+map (één klik). De repo is openbaar, er is geen GitHub-account of token nodig.
 
 Tijdens het ontwikkelen (zijpaneel > Bijwerken > Ontwikkelaar):
 - **Geforceerd bijwerken** haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer, en herlaadt.
@@ -43,7 +41,7 @@ Na elke wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` 
 | `stijl.css` | CSS op de pagina van Simulise |
 | `paneel.html/.js` | Zijpaneel met een schakelaar per module |
 | `background.js` | Opent het zijpaneel; controleert elk uur op updates |
-| `github.js` | Praten met GitHub: versie controleren (gedeeld door achtergrond en zijpaneel) |
+| `github.js` | Praten met GitHub: versie controleren via raw.githubusercontent.com (gedeeld door achtergrond en zijpaneel) |
 | `bijwerken.js` | Bijwerken in het zijpaneel: bestanden ophalen en in de extensiemap schrijven |
 | `modules/` | De modules zelf; `instellingen.js` (knop Extensie in het menu) staat altijd aan |
 | `tools/test.js` | Test tegen een nagebootste Simulise |

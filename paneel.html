@@ -19,7 +19,7 @@
     #bw-melding.fout { color: #c93c3c; }
     details { margin-top: 12px; border-top: 1px solid #e3e6ea; padding-top: 8px; }
     summary { cursor: pointer; color: #5b6470; }
-    input[type=password], input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid #d4d9df; border-radius: 6px; }
+    input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid #d4d9df; border-radius: 6px; }
     .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
@@ -34,14 +34,8 @@
     <p id="bw-melding" role="status"></p>
     <details id="bw-instellen">
       <summary>Instellen</summary>
-      <p><b>1. GitHub-token</b> <span id="bw-token-status"></span></p>
-      <small>Maak op GitHub een fine-grained token: Settings &gt; Developer settings &gt; Fine-grained tokens &gt; Generate new token.
-        Kies bij Repository access alleen Simulise-RV en zet bij Permissions alleen Contents op Read-only.
-        Het token blijft op deze computer.</small>
-      <input type="password" id="bw-token" placeholder="github_pat_…" autocomplete="off">
-      <button id="bw-token-opslaan">Token opslaan</button>
-      <p><b>2. Extensiemap</b></p>
-      <small>De map met manifest.json die je in chrome://extensions hebt geladen.</small>
+      <p><b>Extensiemap</b></p>
+      <small>Eén keer kiezen: de map met manifest.json die je in chrome://extensions hebt geladen. Daarna kan de extensie zichzelf bijwerken.</small>
       <p id="bw-map"></p>
       <div class="rij"><button id="bw-kies">Extensiemap kiezen</button><button id="bw-vergeet">Vergeten</button></div>
     </details>

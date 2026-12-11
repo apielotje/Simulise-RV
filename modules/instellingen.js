@@ -35,7 +35,10 @@ Ext.register({
     a.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();   // niet laten afhandelen door de router van Simulise
-      chrome.runtime.sendMessage({ type: 'open-paneel' });
+      // Na bijwerken of herladen van de extensie is dit script losgekoppeld van de extensie; zeg dat dan.
+      if (!chrome.runtime?.id) { this.melding('Simulise RV is bijgewerkt of herladen. Herlaad deze pagina om de knop weer te gebruiken.'); return; }
+      chrome.runtime.sendMessage({ type: 'open-paneel' }).catch(() =>
+        this.melding('Simulise RV is bijgewerkt of herladen. Herlaad deze pagina om de knop weer te gebruiken.'));
     });
     li.append(a);
     ul.append(li);
@@ -54,6 +57,19 @@ Ext.register({
     }
     const ul = document.querySelector('aside#nav ul.ext-menu') || this.maak();
     if (menu.nextElementSibling !== ul) menu.after(ul);   // direct onder het menu
+  },
+
+  /* Korte melding onderin beeld; alleen gewone DOM, zodat het ook werkt als de extensie losgekoppeld is. */
+  melding(tekst) {
+    const host = document.createElement('div');
+    host.className = 'ext-melding';
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `<style>div { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483000;
+      max-width: 90vw; padding: 10px 16px; border-radius: 8px; background: #1e2328; color: #fff;
+      font: 14px system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }</style><div role="status"></div>`;
+    shadow.querySelector('div').textContent = tekst;
+    document.body.append(host);
+    setTimeout(() => host.remove(), 6000);
   },
 
   destroy() {

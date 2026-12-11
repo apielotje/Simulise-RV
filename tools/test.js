@@ -36,27 +36,29 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
   });
 
-  // Nagebootste GitHub (privérepo: alleen met het juiste token). Twee takken: main (9.9.9) en proef (0.0.1).
+  // Nagebootste GitHub (openbare repo). Twee takken: main (9.9.9) en proef (0.0.1).
+  // Versie en bestanden via raw.githubusercontent.com; de API alleen voor commit en bestandslijst.
   const gitHash = (t) => crypto.createHash('sha1').update(`blob ${Buffer.byteLength(t)}\0${t}`).digest('hex');
   const TAKKEN = {
     main: { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '9.9.9' }), 'modules/nieuw.js': '// nieuw', 'README.md': 'zelfde' },
     proef: { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.0.1' }), 'proef.js': '// proef', 'README.md': 'zelfde' },
   };
-  const BLOBS = {};
-  for (const bestanden of Object.values(TAKKEN)) for (const t of Object.values(bestanden)) BLOBS[gitHash(t)] = t;
   const ghVragen = [];
+  const tekst = (r, t) => r.fulfill({ contentType: 'text/plain', body: t });
+  await ctx.route('https://raw.githubusercontent.com/**', (r) => {
+    const m = new URL(r.request().url()).pathname.match(/^\/apielotje\/Simulise-RV\/([^/]+)\/(.+)$/);
+    ghVragen.push(`raw ${m?.[1]} ${m?.[2]}`);
+    const bestanden = m && TAKKEN[m[1].replace(/^sha-/, '')];
+    const t = bestanden?.[decodeURIComponent(m[2])];
+    return t == null ? r.fulfill({ status: 404, body: '404' }) : tekst(r, t);
+  });
   await ctx.route('https://api.github.com/**', (r) => {
-    const u = new URL(r.request().url());
-    const pad = u.pathname.replace('/repos/apielotje/Simulise-RV', '');
-    ghVragen.push(pad);
-    if (r.request().headers().authorization !== 'Bearer testtoken') return r.fulfill({ status: 401, body: '{}' });
-    const tekst = (t) => r.fulfill({ contentType: 'text/plain', body: t });
+    const pad = new URL(r.request().url()).pathname.replace('/repos/apielotje/Simulise-RV', '');
+    ghVragen.push(`api ${pad}`);
     let m;
-    if (pad === '/contents/manifest.json') return tekst(TAKKEN[u.searchParams.get('ref')]['manifest.json']);
-    if ((m = pad.match(/^\/commits\/(.+)$/))) return tekst(`sha-${m[1]}`);
+    if ((m = pad.match(/^\/commits\/(.+)$/))) return tekst(r, `sha-${m[1]}`);
     if ((m = pad.match(/^\/git\/trees\/sha-(.+)$/))) return r.fulfill({ contentType: 'application/json',
       body: JSON.stringify({ truncated: false, tree: Object.entries(TAKKEN[m[1]]).map(([path, t]) => ({ path, type: 'blob', sha: gitHash(t) })) }) });
-    if ((m = pad.match(/^\/git\/blobs\/(.+)$/))) return tekst(BLOBS[m[1]]);
     return r.fulfill({ status: 404, body: '{}' });
   });
 
@@ -125,15 +127,10 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   await pn.goto(`chrome-extension://${id}/paneel.html`);
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
-  check(await wachtOp('#bw-status', 'Stel eerst een GitHub-token in'), 'zonder token: vraagt om een token');
-
-  await pn.fill('#bw-token', 'fout');
-  await pn.click('#bw-token-opslaan');
-  check(await wachtOp('#bw-status', 'weigert het token'), 'verkeerd token: duidelijke melding');
-
-  await pn.fill('#bw-token', 'testtoken');
-  await pn.click('#bw-token-opslaan');
-  check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'goed token: nieuwe versie gevonden');
+  ghVragen.length = 0;
+  await pn.click('#bw-controleer');
+  check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'zonder token: nieuwe versie gevonden');
+  check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet (geen grens van 60 per uur)');
   check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
   check((await tekstVan('#bw-nu')) === 'Nu bijwerken naar 9.9.9', 'knop noemt de nieuwe versie');
 
@@ -164,7 +161,9 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   check(await herladen(), 'bijwerken eindigt met herladen van de extensie');
   check(JSON.parse(await leesMap('ext', 'manifest.json')).version === '9.9.9', 'manifest.json bijgewerkt naar 9.9.9');
   check((await leesMap('ext', 'modules/nieuw.js')) === '// nieuw', 'nieuw bestand in een submap geschreven');
-  check(!ghVragen.includes(`/git/blobs/${gitHash('zelfde')}`), 'ongewijzigd bestand niet opnieuw gedownload');
+  check(!ghVragen.some((v) => v.endsWith(' README.md')), 'ongewijzigd bestand niet opnieuw gedownload');
+  check(ghVragen.filter((v) => v.startsWith('api ')).length === 2, `bijwerken gebruikt de API maar twee keer (${ghVragen.filter((v) => v.startsWith('api ')).length})`);
+  check(ghVragen.includes('raw sha-main modules/nieuw.js'), 'bestanden worden opgehaald bij de commit, niet bij de tak');
 
   // Andere tak, met een lager versienummer: gewoon bijwerken doet niets, geforceerd wel.
   await pn.locator('#bw-dev').evaluate((d) => { d.open = true; });

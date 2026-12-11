@@ -1,31 +1,30 @@
 /* Bijwerken vanaf GitHub: gedeeld door background.js (controleren, badge) en paneel.html (bijwerken).
- * De repo is privé, dus elke vraag aan GitHub gaat met een token met alleen leesrechten
- * (chrome.storage.local.ghToken, blijft op deze computer; wordt niet gesynchroniseerd).
+ * De repo is openbaar: er is geen token nodig. Zonder token mag elk internetadres maar 60 vragen per uur aan de
+ * GitHub-API stellen, en op school delen collega's vaak één adres. Daarom komen het versienummer en de bestanden
+ * van raw.githubusercontent.com (geen grens); de API alleen bij bijwerken, voor de commit en de lijst met bestanden.
  * Er gaat niets over Simulise of studenten naar GitHub: alleen het ophalen van de eigen bestanden.
  */
 globalThis.GH = {
   REPO: 'apielotje/Simulise-RV',
   TAK: 'main',   // standaard; in het zijpaneel (Ontwikkelaar) kun je een andere tak kiezen
 
-  async token() { return (await chrome.storage.local.get('ghToken')).ghToken || ''; },
   async tak() { return (await chrome.storage.local.get('ghTak')).ghTak || GH.TAK; },
 
-  /* Vraag aan de GitHub-API voor deze repo. Gooit een fout met een begrijpelijke tekst. */
-  async api(pad, accept = 'application/vnd.github+json') {
-    const token = await GH.token();
-    if (!token) throw new Error('Nog geen GitHub-token ingesteld (zie Instellen hieronder)');
+  async haal(url, accept) {
     let r;
-    try {
-      r = await fetch(`https://api.github.com/repos/${GH.REPO}${pad}`, {
-        headers: { Accept: accept, Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' },
-        cache: 'no-store',
-      });
-    } catch { throw new Error('GitHub is niet bereikbaar (geen internet?)'); }
-    if (r.status === 401) throw new Error('GitHub weigert het token: verlopen of verkeerd overgenomen?');
-    if (r.status === 403 || r.status === 404) throw new Error('Geen toegang: heeft het token leesrechten (Contents) op Simulise-RV?');
+    try { r = await fetch(url, { headers: accept ? { Accept: accept } : {}, cache: 'no-store' }); }
+    catch { throw new Error('GitHub is niet bereikbaar (geen internet?)'); }
+    if (r.status === 404) throw new Error('Niet gevonden op GitHub (bestaat de tak?)');
+    if (r.status === 403 || r.status === 429) throw new Error('GitHub vraagt even te wachten (te veel verzoeken); probeer het over een uur opnieuw');
     if (!r.ok) throw new Error(`GitHub gaf fout ${r.status}`);
     return r;
   },
+
+  /* GitHub-API voor deze repo (alleen bij bijwerken). */
+  api(pad, accept = 'application/vnd.github+json') { return GH.haal(`https://api.github.com/repos/${GH.REPO}${pad}`, accept); },
+
+  /* Een bestand uit de repo, bij een tak of commit. */
+  raw(ref, pad) { return GH.haal(`https://raw.githubusercontent.com/${GH.REPO}/${encodeURIComponent(ref)}/${pad.split('/').map(encodeURIComponent).join('/')}`); },
 
   /* Is versie a hoger dan b? ("0.10.0" > "0.9.3") */
   nieuwer(a, b) {
@@ -42,8 +41,7 @@ globalThis.GH = {
     let status;
     try {
       const tak = await GH.tak();
-      const r = await GH.api(`/contents/manifest.json?ref=${encodeURIComponent(tak)}`, 'application/vnd.github.raw');
-      const m = JSON.parse(await r.text());
+      const m = JSON.parse(await (await GH.raw(tak, 'manifest.json')).text());
       status = { laatste: m.version, beschikbaar: GH.nieuwer(m.version, huidig), tak };
     } catch (e) {
       status = { fout: e.message };
