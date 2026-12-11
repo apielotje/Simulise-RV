@@ -166,7 +166,7 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 /* Studentenlijst op het bekijk- en beoordeelscherm nooit hoger dan het venster; wat niet past scrolt. */
 html[data-ext-compact] .review-group-panel { max-height: 100vh !important; overflow-y: auto !important; }
 /* Ingeleverd werk slanker: kop "Ingevulde pagina" weg, opdrachttitels klein, voorvertoningstegel weg als het document al
- * open staat, minder marges; pdf-viewer zonder eigen scrollbalk (compact.js, data-ext-pdf). */
+ * open staat, minder marges. */
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > div:has(.assignment-deliverable-items) > h2 { display: none !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .rounded-content-wrapper.spacing-top-20 { margin-top: 8px !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width h3.collapsable { min-height: 0 !important; font-size: 14px !important; }
@@ -174,7 +174,3 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width h3.collapsable .circle-button i { padding: 0 !important; line-height: 24px !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .upload-container.my-3 { margin: 6px 0 !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .assignment-deliverable-items:has(> .expanded-preview) > .flex-tile { display: none !important; }
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .ui-file-preview-inline-wrapper[data-ext-pdf] .ui-file-preview-inline-pdf,
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .ui-file-preview-inline-wrapper[data-ext-pdf] .content-frame,
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .ui-file-preview-inline-wrapper[data-ext-pdf] .content-frame > div,
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width .ui-file-preview-inline-wrapper[data-ext-pdf] embedpdf-container { height: 100% !important; }

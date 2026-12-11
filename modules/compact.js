@@ -26,30 +26,7 @@ Ext.register({
     const w = String(naam).trim().split(/\s+/).filter(Boolean);
     return w.length < 2 ? w.join('') : `${w[0]} ${w[w.length - 1][0].toUpperCase()}.`;
   },
-  /* Pdf-viewer (embedpdf, open shadow root) in het ingeleverde werk zonder eigen scrollbalk: het vak wordt zo hoog als
-   * het hele document, zodat je alleen de pagina scrolt. Een ResizeObserver op de inhoud past de hoogte aan bij zoomen. */
-  pdfs() {
-    this.pdfKijk ||= new WeakSet();
-    for (const h of document.querySelectorAll('.ui-file-preview-inline-wrapper embedpdf-container')) {
-      if (this.pdfKijk.has(h) || !h.shadowRoot) continue;
-      const sc = [...h.shadowRoot.querySelectorAll('div')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY));
-      const w = h.closest('.ui-file-preview-inline-wrapper');
-      if (!sc || !sc.firstElementChild || !w) continue;
-      this.pdfKijk.add(h);
-      const extra = Math.max(0, w.getBoundingClientRect().height - sc.clientHeight);
-      const pas = () => {
-        if (!this.aan) return;
-        const hoog = `${Math.ceil(sc.scrollHeight + extra)}px`;
-        if (w.style.height !== hoog) { w.setAttribute('data-ext-pdf', ''); w.style.setProperty('height', hoog, 'important'); }
-      };
-      (this.pdfObs ||= []).push(new ResizeObserver(pas));
-      this.pdfObs.at(-1).observe(sc.firstElementChild);
-      pas();
-    }
-  },
-
   namen() {
-    this.pdfs();
     for (const e of document.querySelectorAll('.review-group-panel .groups-table > .item .user-name')) {
       const k = this.kort(e.textContent);
       if (k && e.getAttribute('data-ext-kort') !== k) e.setAttribute('data-ext-kort', k);
@@ -74,10 +51,6 @@ Ext.register({
   destroy(Ext) {
     this.aan = false;
     this._stop?.();
-    this.pdfObs?.forEach((o) => o.disconnect());
-    this.pdfObs = [];
-    this.pdfKijk = new WeakSet();
-    document.querySelectorAll('[data-ext-pdf]').forEach((e) => { e.style.removeProperty('height'); e.removeAttribute('data-ext-pdf'); });
     document.removeEventListener('click', this.klik);
     document.querySelectorAll('[data-ext-kort]').forEach((e) => e.removeAttribute('data-ext-kort'));
     document.querySelectorAll('[data-ext-klap]').forEach((e) => e.removeAttribute('data-ext-klap'));
