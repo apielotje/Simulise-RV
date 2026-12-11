@@ -103,7 +103,9 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
     <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1><div class="d-flex"><div id="meer-inst" class="badge-pill background-brand-success button text-white px-4 cursor-pointer">Meer instellingen bekijken</div></div></div></div></div>
-    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div id="oms" class="rounded-content-wrapper" style="height:300px"></div></div></div></div>
+    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div id="oms" class="rounded-content-wrapper" style="height:300px"></div></div>
+      <div id="blok-rubric" class="spacing-bottom-30"><h2>Reflecties</h2><div style="height:80px"></div></div>
+      <div id="blok-fb" class="spacing-bottom-30"><h2>Feedback</h2><div style="height:80px"></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -468,6 +470,7 @@ const GROEPEN = [
   await bk.click('h2[data-ext-klap]');
   await bk.waitForTimeout(200);
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) !== 'none', 'compact: klik op Omschrijving klapt uit');
+  check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right; }), 'compact: feedback en beoordelen naast elkaar');
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));

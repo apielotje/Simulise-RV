@@ -154,3 +154,7 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 > h2[data-ext-klap]::before { content: '\25BE'; display: inline-block; width: 14px; transition: transform .15s; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > h2[data-ext-klap]::before { transform: rotate(-90deg); }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > :not(h2) { display: none !important; }
+/* Feedback en beoordelen naast elkaar (data-ext-naast door compact.js); de andere blokken over de hele breedte. */
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > * { grid-column: 1 / -1; min-width: 0; }
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast] { grid-column: auto; }

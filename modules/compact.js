@@ -31,6 +31,16 @@ Ext.register({
       const k = this.kort(e.textContent);
       if (k && e.getAttribute('data-ext-kort') !== k) e.setAttribute('data-ext-kort', k);
     }
+    // Feedback en beoordelen (Reflecties/rubric, Beoordeling) naast elkaar: data-ext-naast op hun blok; de CSS zet de
+    // container op een raster van twee kolommen waarin de rest de hele breedte neemt. Alleen als beide er zijn.
+    const blokken = [...document.querySelectorAll('.review-group-panel + .flex-column > .fluid-container-max-width > div')];
+    const kop = (b) => (b.querySelector(':scope > h2')?.textContent || '').trim().toLowerCase();
+    const naast = blokken.filter((b) => /^(feedback|reflecties|beoordel|rubric)/.test(kop(b)));
+    const twee = naast.some((b) => kop(b).startsWith('feedback')) && naast.length >= 2;
+    for (const b of blokken) {
+      const w = twee && naast.includes(b);
+      if (w !== b.hasAttribute('data-ext-naast')) b.toggleAttribute('data-ext-naast', w);
+    }
     const h = [...document.querySelectorAll('.fluid-container-max-width > .spacing-bottom-30 > h2')].find((x) => x.textContent.trim() === 'Omschrijving');
     if (h) {
       if (!h.hasAttribute('data-ext-klap')) h.setAttribute('data-ext-klap', '');
@@ -45,6 +55,7 @@ Ext.register({
     document.querySelectorAll('[data-ext-kort]').forEach((e) => e.removeAttribute('data-ext-kort'));
     document.querySelectorAll('[data-ext-klap]').forEach((e) => e.removeAttribute('data-ext-klap'));
     document.querySelectorAll('[data-ext-dicht]').forEach((e) => e.removeAttribute('data-ext-dicht'));
+    document.querySelectorAll('[data-ext-naast]').forEach((e) => e.removeAttribute('data-ext-naast'));
     Ext.root.removeAttribute('data-ext-compact');
   },
 });
