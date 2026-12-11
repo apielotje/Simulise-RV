@@ -40,6 +40,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   filter group: geeft aspectReviewHistory leeg, dus per cel, 4 tegelijk. Cache `leerlijnenCache` { id: { t, u } },
   ouder dan 12 uur op de achtergrond verversen, na 60 dagen weg. De groepspagina zelf is HTML van de server; de
   vragen van de app staan in simulise.js (cdn).
+  Toast `#ext-leerlijnen-toast` onderin met "x van y" en een balkje zolang er gevraagd wordt (ook bij verversen).
+- `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
+  in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.

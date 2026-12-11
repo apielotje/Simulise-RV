@@ -33,6 +33,7 @@ Ext.register({
     this.uitslag = new Map();   // id -> Promise<uitslag | null>
     this.rij = [];              // ids die nog gevraagd moeten worden
     this.bezig = 0;
+    this.voortgang = { klaar: 0, totaal: 0 };
     Ext.root.setAttribute('data-ext-leerlijnen', '');
     this.over = (e) => {
       const td = e.target.closest?.('table.table-group-assignments-overview td[data-status="FINISHED"]');
@@ -86,10 +87,10 @@ Ext.register({
     if (o && typeof o.t === 'number') {
       const p = Promise.resolve(o.u ?? null);
       this.uitslag.set(k.id, p);
-      if (Date.now() - o.t > this.VERS) { this.rij.push({ k, stil: true }); this.volgende(Ext); }
+      if (Date.now() - o.t > this.VERS) { this.rij.push({ k, stil: true }); this.voortgang.totaal++; this.volgende(Ext); }
       return p;
     }
-    const p = new Promise((klaar) => { this.rij.push({ k, klaar }); this.volgende(Ext); });
+    const p = new Promise((klaar) => { this.rij.push({ k, klaar }); this.voortgang.totaal++; this.volgende(Ext); });
     this.uitslag.set(k.id, p);
     return p;
   },
@@ -110,6 +111,7 @@ Ext.register({
     while (this.aan && this.bezig < this.TEGELIJK && this.rij.length) {
       const { k, klaar, stil } = this.rij.shift();
       this.bezig++;
+      this.meld();
       const mislukt = () => { if (!stil) { this.uitslag.delete(k.id); klaar(null); } };   // later opnieuw proberen mag
       Ext.gql('extLeerlijnen', this.VRAAG, { user: k.user, assignmentAssigned: k.id })
         .then((r) => {
@@ -121,7 +123,7 @@ Ext.register({
           if (stil) { this.uitslag.set(k.id, Promise.resolve(u)); this.pas(Ext); } else klaar(u);
         })
         .catch(mislukt)
-        .finally(() => { this.bezig--; this.volgende(Ext); });
+        .finally(() => { this.bezig--; this.voortgang.klaar++; this.meld(); this.volgende(Ext); });
     }
   },
 
@@ -201,6 +203,38 @@ Ext.register({
       + '</div>');
   },
 
+  /* Toast onderin met de voortgang van het ophalen; verdwijnt even nadat alles binnen is. */
+  meld() {
+    const { klaar, totaal } = this.voortgang;
+    if (!this.aan || !totaal) return;
+    if (!this._toast?.host.isConnected) {
+      this._toast = Ext.eigenVak('ext-leerlijnen-toast', `
+        :host { all: initial; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2147482000;
+          pointer-events: none; transition: opacity .4s; }
+        .t { font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; background: #2e3341; border-radius: 8px;
+          box-shadow: 0 4px 16px rgba(0,0,0,.2); padding: 8px 12px; min-width: 210px; }
+        .balk { height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin-top: 6px; overflow: hidden; }
+        .vul { height: 100%; background: #4cc38a; width: 0; transition: width .2s; }`);
+      const t = document.createElement('div');
+      t.className = 't';
+      t.innerHTML = '<span class="tekst"></span><div class="balk"><div class="vul"></div></div>';
+      this._toast.shadow.append(t);
+    }
+    const { host, shadow } = this._toast;
+    const tekst = klaar >= totaal ? `Leerlijnen bijgewerkt (${totaal})` : `Leerlijnen ophalen… ${klaar} van ${totaal}`;
+    const t = shadow.querySelector('.tekst');
+    if (t.textContent !== tekst) t.textContent = tekst;
+    shadow.querySelector('.vul').style.width = `${Math.round((klaar / totaal) * 100)}%`;
+    host.style.opacity = '1';
+    clearTimeout(this._toastWeg);
+    if (klaar >= totaal) {
+      this._toastWeg = setTimeout(() => {
+        host.style.opacity = '0';
+        this.voortgang = { klaar: 0, totaal: 0 };
+      }, 1500);
+    }
+  },
+
   verberg() {
     this.huidig = null;
     if (this._vak) this._vak.host.style.display = 'none';
@@ -214,6 +248,9 @@ Ext.register({
     document.removeEventListener('mouseover', this.over);
     document.removeEventListener('scroll', this.weg, true);
     this._vak?.host.remove();
+    clearTimeout(this._toastWeg);
+    this._toast?.host.remove();
+    this._toast = null;
     this._vak = null;
     this.huidig = null;
     this.rij = [];

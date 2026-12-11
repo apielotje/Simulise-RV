@@ -72,7 +72,8 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
     <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M01-You Connect-Finishweek</a></div></td>
       <td id="cel-vol" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s1/assignment/a1/view?x=1"><i class="fa fa-check"></i></a></td>
       <td id="cel-weinig" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s2/assignment/a2/view"><i class="fa fa-check"></i></a></td></tr>
-    <tr id="rij-b"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment RV burgerschap M1 (Cohort 2026)</a></div></td>
+    <tr id="rij-b"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment RV burgerschap M1 (Cohort 2026)</a>
+      <small class="text-muted reviewers"><a><small>Deadline: 05-10-2026 15:45</small></a></small></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
     <tr id="tussen"><td colspan="3" style="padding-top: 11px;"></td></tr>
@@ -258,7 +259,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 8, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 9, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -375,6 +376,15 @@ const GROEPEN = [
   check(m.kolom === 75 && m.rij >= 51 && m.uitleg === 'block', `compact uit: opdrachtenpagina weer zoals Simulise hem maakt (${JSON.stringify(m)})`);
   await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
 
+  // ---------- Op deadline ----------
+  const volgorde = () => op.evaluate(() => [...document.querySelectorAll('table.table-group-assignments-overview tbody tr')].map((r) => r.id || (r.querySelector('.divider-title') ? 'kop' : '?')).join());
+  check(await volgorde() === 'kop,rij-b,rij-m,tussen,kop,rij,rij-x', `deadline: per sectie op deadline, zonder deadline onderaan (${await volgorde()})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ deadlineVolgorde: false }));
+  await op.waitForTimeout(300);
+  check(await volgorde() === 'kop,rij-m,rij-b,tussen,kop,rij,rij-x', `deadline uit: weer de volgorde van Simulise (${await volgorde()})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ deadlineVolgorde: true }));
+  await op.waitForTimeout(300);
+
   // ---------- Leerlijnen bij beoordelingen ----------
   const llKleuren = () => op.evaluate(() => ['cel-vol', 'cel-weinig', 'cel-deels'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')));
   await op.waitForFunction(() => document.querySelectorAll('td[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
@@ -391,6 +401,8 @@ const GROEPEN = [
   check(await op.evaluate(() => getComputedStyle(document.getElementById('ext-leerlijnen')).display) === 'none', 'leerlijnen: venstertje weg buiten een beoordeling');
   await op.waitForTimeout(1300);
   const llOpslag = await sw.evaluate(() => chrome.storage.local.get('leerlijnenCache').then((x) => x.leerlijnenCache));
+  const toast = await op.evaluate(() => { const h = document.getElementById('ext-leerlijnen-toast'); return h && { tekst: h.shadowRoot.querySelector('.tekst').textContent, weg: getComputedStyle(h).opacity }; });
+  check(toast && /Leerlijnen bijgewerkt \(3\)/.test(toast.tekst) && toast.weg === '0', `leerlijnen: toast meldt klaar en verdwijnt (${JSON.stringify(toast)})`);
   check(Object.keys(llOpslag || {}).sort().join() === 'a1,a2,a3' && !JSON.stringify(llOpslag).includes('@s'), 'leerlijnen: uitslagen lokaal bewaard, zonder gebruikersnamen');
   await op.reload();
   await op.waitForFunction(() => document.querySelectorAll('td[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
