@@ -98,8 +98,12 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   <div class="review-group-panel"><div class="groups-table">
     <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
     <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
+    <div id="li-nu" class="selected item"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-check"></i></div></div>
     <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
   </div></div>
+  <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
+    <div class="assignment-details"><h1>Meetmoment</h1></div></div></div>
+    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -442,6 +446,10 @@ const GROEPEN = [
   await bk.waitForTimeout(300);
   const bkKaart = await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/1 van 3 leerlijnen al beoordeeld/.test(bkKaart), `leerlijnen: venstertje in de lijst op het bekijkscherm (${JSON.stringify(bkKaart)})`);
+  const bkKop = await bk.evaluate(() => { const k = document.querySelector('.full-width-wrapper').getBoundingClientRect(), o = document.querySelector('.fluid-container-max-width').getBoundingClientRect();
+    return { breed: Math.round(k.width), hoog: Math.round(k.height), naast: o.left >= k.right && o.top < k.bottom }; });
+  check(bkKop.breed === 320 && bkKop.hoog < 250 && bkKop.naast, `compact: kop op het bekijkscherm als kaartje links, omschrijving ernaast (${JSON.stringify(bkKop)})`);
+  check(await bk.evaluate(() => getComputedStyle(document.querySelector('#li-nu .user-status')).backgroundColor) === 'rgb(47, 111, 222)', 'compact: student die je bekijkt blauw in de lijst');
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);
