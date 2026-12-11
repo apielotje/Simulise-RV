@@ -15,6 +15,8 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   </ul></section></aside>
   <a class="support-button" href="#" style="position:fixed;right:0;bottom:0">Hulp nodig?</a>
   <script>
+    // Zoals een app die klikken in de zijbalk zelf afhandelt en inslikt.
+    document.querySelector('aside#nav').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
     fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) });
@@ -26,7 +28,7 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
   });
   const vragen = [];
-  await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html', body: PAGINA }));
+  await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "frame-src 'self'" }, body: PAGINA }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'] });
@@ -92,13 +94,26 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   await page.evaluate(() => { for (const li of document.querySelector('aside#nav .nav-main').children) li.dataset.sdDeel = 'meer'; });
   await page.waitForTimeout(300);
   check(await knopE.isVisible(), 'knop blijft zichtbaar als een andere extensie het menu ombouwt');
-  // Klik: zijpaneel, of als Chrome dat weigert het paneel als tabblad
-  const nieuw = ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  // Klik: venster met de instellingen op de pagina zelf
   await page.locator('li.ext-instellingen a').click();
-  const tab = await nieuw;
-  if (tab) { await tab.waitForLoadState(); check(tab.url().endsWith('/paneel.html'), `klik opent het paneel als tabblad (${tab.url().split('/').pop()})`); await tab.close(); }
-  else console.log('INFO klik opende geen tabblad: Chrome opende het zijpaneel zelf');
+  const venster = page.locator('#ext-instellingen-venster dialog');
+  check(await venster.isVisible().catch(() => false), 'klik opent het venster met de instellingen');
+  const frame = page.locator('#ext-instellingen-venster iframe').contentFrame();
+  await frame.locator('#lijst input').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check((await frame.locator('#lijst input[type=checkbox]').count()) === 2, 'venster toont de instellingen (ondanks CSP van de pagina)');
+  check(await frame.locator('#bw-status').isVisible(), 'venster toont ook Bijwerken');
+  // Schakelaar in het venster werkt direct op de pagina
+  await frame.locator('#lijst input[type=checkbox]').nth(0).uncheck();
+  await page.waitForTimeout(300);
+  check(await page.locator('a.support-button').isVisible(), 'schakelaar in het venster werkt direct op de pagina');
+  await frame.locator('#lijst input[type=checkbox]').nth(0).check();
+  await page.waitForTimeout(300);
   check(page.url() === 'https://ma.simulise.com/', 'klik laat de pagina van Simulise staan');
+  await page.keyboard.press('Escape');
+  check(!(await venster.isVisible()), 'Esc sluit het venster');
+  await page.locator('li.ext-instellingen a').click();
+  await page.locator('#ext-instellingen-venster button[aria-label=Sluiten]').click();
+  check(!(await venster.isVisible()), 'kruisje sluit het venster');
 
   // Module uitzetten via de instellingen (zoals het zijpaneel doet)
   let [sw] = ctx.serviceWorkers();
