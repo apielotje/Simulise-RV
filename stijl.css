@@ -131,3 +131,6 @@ html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-det
 html[data-ext-compact] .review-group-panel .groups-table-header,
 html[data-ext-compact] .review-group-panel .groups-table-footer { display: none !important; }
 html[data-ext-compact] .review-group-panel > .spacing-bottom-15 { margin: 8px 0 0 !important; }
+/* Groen pilletje "Meer instellingen bekijken" in de kop (Simulise zet het daar bij veel labels in plaats van de labels;
+ * opent het zijpaneel met instellingen). Niet nodig. */
+html[data-ext-compact] .assignment-details .badge-pill.background-brand-success.cursor-pointer { display: none !important; }

@@ -102,7 +102,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
     <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
-    <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1></div></div></div>
+    <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1><div class="d-flex"><div id="meer-inst" class="badge-pill background-brand-success button text-white px-4 cursor-pointer">Meer instellingen bekijken</div></div></div></div></div>
     <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div style="height:300px"></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
@@ -455,6 +455,7 @@ const GROEPEN = [
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
   check(kopKaart?.tekst === '2 van 3 leerlijnen gehaald' && kopKaart.pct === '67%' && kopKaart.soorten.join() === 'goed,goed,mis', `leerlijnen: scorekaart in de kop met percentage en per leerlijn (${JSON.stringify(kopKaart)})`);
   check(await bk.evaluate(() => { const k = document.getElementById('ext-ll-kop').getBoundingClientRect(), t = document.querySelector('.assignment-details h1').getBoundingClientRect(); return t.left - k.right >= 56; }), 'leerlijnen: scorekaart links, titel rechts, met ruimte ertussen');
+  check(await bk.evaluate(() => getComputedStyle(document.getElementById('meer-inst')).display === 'none'), 'compact: knop Meer instellingen bekijken weg');
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
