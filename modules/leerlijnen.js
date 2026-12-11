@@ -87,6 +87,13 @@ Ext.register({
 
   /* Zet de kleur op alle afgeronde cellen; vraagt op wat nog niet bekend is. Verandert alleen wat afwijkt. */
   pas(Ext) {
+    // Bootstrap-tooltip "Afgerond" op het statusvakje in de lijst weg: ons venstertje toont daar de leerlijnen. Bootstrap
+    // leest de tekst bij tonen uit data-original-title; leeg = geen tooltip. Alleen schrijven als er iets staat.
+    for (const st of document.querySelectorAll('.review-group-panel .groups-table > .item .user-status[data-original-title], .review-group-panel .groups-table > .item .user-status[title]')) {
+      st.removeAttribute('title');
+      if (st.getAttribute('data-original-title')) st.setAttribute('data-original-title', '');
+      else st.removeAttribute('data-original-title');
+    }
     this.kop(Ext);
     this.deadline(Ext);
     for (const td of this.afgerond()) {

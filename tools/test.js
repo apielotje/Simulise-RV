@@ -96,7 +96,7 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
 // Nagebootst bekijkscherm: links de lijst met studenten (.review-group-panel .groups-table > a.item), afgerond = vinkje.
 const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); }</style></head><body>
   <div class="review-group-panel"><div class="groups-table">
-    <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
+    <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status" data-original-title="Afgerond"><i class="fal fa-fw fa-check"></i></div></a>
     <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
     <div id="li-nu" class="selected item"><div class="usercard"><div class="user-name selected">Anna van Dijk</div></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></div>
     <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
@@ -443,6 +443,7 @@ const GROEPEN = [
   const bkKleur = await bk.evaluate(() => ({ ll: ['li-vol', 'li-weinig', 'li-open'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')),
     bg: getComputedStyle(document.querySelector('#li-weinig .user-status')).backgroundColor }));
   check(JSON.stringify(bkKleur.ll) === '["vol","weinig",null]' && bkKleur.bg === 'rgb(246, 201, 196)', `leerlijnen: lijst op het bekijkscherm gekleurd (${JSON.stringify(bkKleur)})`);
+  check(await bk.evaluate(() => !document.querySelector('.user-status[data-original-title]:not([data-original-title=""])')), 'leerlijnen: tooltip Afgerond van Simulise weg');
   await bk.hover('#li-nu .usercard');
   await bk.waitForTimeout(200);
   check(await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.textContent) === 'Anna van Dijk', 'leerlijnen: volledige naam bij aanwijzen van de naam');
