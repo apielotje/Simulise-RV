@@ -8,7 +8,12 @@ const ext = path.resolve(__dirname, '..');
 
 // Een heel kleine nep-Simulise: een hulpknop, en een app die bij het laden één GraphQL-verzoek doet
 // (zoals de echte app), zodat de brug de sessie kan oppikken.
-const PAGINA = `<!DOCTYPE html><html><head></head><body>
+const PAGINA = `<!DOCTYPE html><html><head><style>header.header { height: 60px; }</style></head><body>
+  <section class="vbox"><header class="header bg-white-only header-lg navbar">
+    <div class="navbar-header aside-md bg-dark" style="width:190px;height:60px"><a class="navbar-brand">
+      <svg viewBox="0 0 1202.27 254.3" style="width:148px;height:31px"><g class="logo-icon"><rect width="200" height="254"/></g><path class="logo-text" d="M300 0h900v254H300z"/></svg></a></div>
+    <ul class="nav navbar-nav navbar-right nav-user"><li><a><i class="fa fa-search"></i></a></li></ul>
+  </header><section id="onder" style="position:absolute;top:60px"></section></section>
   <aside id="nav"><section class="vbox"><ul class="nav nav-main">
     <li><a href="/"><i class="fa fa-fw fa-home"></i><span>Start</span></a></li>
     <li><a href="/groups"><i class="fa fa-fw fa-users"></i><span>Groepen</span></a></li>
@@ -199,6 +204,27 @@ const GROEPEN = [
   // Module uitzetten via de instellingen (zoals het zijpaneel doet)
   let [sw] = ctx.serviceWorkers();
   if (!sw) sw = await ctx.waitForEvent('serviceworker');
+
+  // Slanke bovenbalk
+  const balkMaten = () => page.evaluate(() => {
+    const h = document.querySelector('header.header.navbar'), nh = h.querySelector('.navbar-header');
+    return { hoog: Math.round(h.getBoundingClientRect().height), onder: getComputedStyle(document.getElementById('onder')).top,
+      logoVak: Math.round(nh.getBoundingClientRect().width), kleur: getComputedStyle(nh).backgroundColor,
+      naam: getComputedStyle(h.querySelector('.logo-text')).display };
+  });
+  let bm = await balkMaten();
+  check(bm.hoog === 40 && bm.onder === '40px' && bm.naam !== 'none', `bovenbalk 40px hoog, blok eronder schuift mee, naam zichtbaar (${JSON.stringify(bm)})`);
+  await page.evaluate(() => document.body.classList.add('nav-collapsed'));
+  bm = await balkMaten();
+  check(bm.logoVak === 70 && bm.kleur === 'rgb(46, 51, 65)' && bm.naam === 'none', `zijbalk ingeklapt: logovak 70px, donker, zonder naam (${JSON.stringify(bm)})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ slank: false }));
+  await page.waitForTimeout(300);
+  bm = await balkMaten();
+  check(bm.hoog === 60 && bm.onder === '60px' && bm.naam !== 'none', `slanke bovenbalk uit: weer zoals Simulise (${JSON.stringify(bm)})`);
+  await page.evaluate(() => document.body.classList.remove('nav-collapsed'));
+  await sw.evaluate(() => chrome.storage.sync.set({ slank: true }));
+  await page.waitForTimeout(300);
+
   await sw.evaluate(() => chrome.storage.sync.set({ wachtteller: false, hulpknopWeg: false }));
   await page.waitForTimeout(300);
   check((await page.locator('#ext-wachtteller').count()) === 0, 'wachtteller verdwijnt als hij uit gaat');
@@ -209,7 +235,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 6, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 7, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});

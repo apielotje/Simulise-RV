@@ -13,6 +13,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
   actief en er staat een tegel met /assignments/assigned; de balk komt voor `div.p-0` (het tegelblok) en verschijnt pas
   na het ophalen van de klassen.
+- `modules/slank.js`: alleen CSS (`html[data-ext-slank]`): bovenbalk `header.header.navbar` 60 -> 40px (niet de paginakop
+  `header.header-md`!), blok eronder `section.vbox > header + section` top 40px, kleinere icoontjes/avatar. Ingeklapt
+  (`body.nav-collapsed`, zijbalk 70px): logovak 70px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed).
 - `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in
   het menu Aanpassen op Start; zet chrome.storage.sync `klassen` om, net als het zijpaneel. Dat menu (ul.dropdown-menu
   naast button "Aanpassen") bestaat alleen zolang het open is; Ext.volg (50 ms) zet het item erin.

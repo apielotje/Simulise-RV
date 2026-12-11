@@ -39,3 +39,25 @@ html[data-ext-inklappen] .table-group-assignments-overview tr[data-ext-verborgen
 .ext-klap .ext-aantal:empty { display: none; }
 .ext-klap .ext-aantal { order: 2; min-width: 18px; padding: 0 6px; border-radius: 999px; background: #eef1f4;
   color: #5b6470; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; }
+
+/* Module slank: bovenbalk (header.header.navbar; niet de paginakop header.header-md) van 60 naar 40px. Het blok
+ * eronder staat absoluut op top:60px (section.vbox > header + section), dus dat schuift mee. Logo: svg met
+ * g.logo-icon + path.logo-text (viewBox 1202x254, dus 22px hoog = 104px breed). Ingeklapt: body.nav-collapsed,
+ * zijbalk 70px; Simulise maakt het logovak dan wit (bg-white-only), wij houden het donker zoals de zijbalk. */
+html[data-ext-slank] header.header.navbar { height: 40px !important; min-height: 40px !important; max-height: 40px !important; }
+html[data-ext-slank] section.vbox > header.header.navbar + section { top: 40px !important; }
+html[data-ext-slank] header.header.navbar .navbar-header { height: 40px !important; }
+html[data-ext-slank] header.header.navbar .navbar-brand { height: 40px !important; line-height: 40px !important;
+  display: inline-flex !important; align-items: center; }
+html[data-ext-slank] header.header.navbar .navbar-brand svg { height: 22px !important; width: 104px !important; flex: none; }
+html[data-ext-slank] header.header.navbar .nav-user > li > a { padding-top: 10px !important; padding-bottom: 10px !important;
+  height: 40px !important; line-height: 20px !important; }
+html[data-ext-slank] header.header.navbar .nav-user > li > a > i.fa { font-size: 14px !important; }
+html[data-ext-slank] header.header.navbar .nav-user .count { top: -7px !important; margin-left: -5px !important;
+  font-size: 10px !important; padding: 1px 4px !important; }
+html[data-ext-slank] header.header.navbar .nav-user .thumb-sm,
+html[data-ext-slank] header.header.navbar .nav-user .thumb-sm img { width: 22px !important; height: 22px !important; }
+html[data-ext-slank] header.header.navbar .nav-user .realtime-status { font-size: 13px !important; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-header { width: 70px !important; background: rgb(46, 51, 65) !important; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { width: 20px; overflow: hidden; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .logo-text { display: none !important; }
