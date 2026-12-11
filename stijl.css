@@ -84,3 +84,8 @@ html[data-ext-leerlijnen] td[data-ext-ll="deels"] { background-color: #fbe0bf !i
 html[data-ext-leerlijnen] td[data-ext-ll="deels"] a, html[data-ext-leerlijnen] td[data-ext-ll="deels"] i { color: #c26a0a !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="weinig"] { background-color: #f6c9c4 !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="weinig"] a, html[data-ext-leerlijnen] td[data-ext-ll="weinig"] i { color: #b0362c !important; }
+/* Zelfde kleuren in de lijst met studenten op het beoordeelscherm (de kleur op het statusvakje). */
+html[data-ext-leerlijnen] a.item[data-ext-ll="deels"] .user-status { background-color: #fbe0bf !important; color: #c26a0a !important; }
+html[data-ext-leerlijnen] a.item[data-ext-ll="deels"] .user-status i { color: #c26a0a !important; }
+html[data-ext-leerlijnen] a.item[data-ext-ll="weinig"] .user-status { background-color: #f6c9c4 !important; color: #b0362c !important; }
+html[data-ext-leerlijnen] a.item[data-ext-ll="weinig"] .user-status i { color: #b0362c !important; }

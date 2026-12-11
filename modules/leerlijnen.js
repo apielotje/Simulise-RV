@@ -1,4 +1,6 @@
-/* Leerlijnen bij een beoordeling, op de opdrachtenpagina van een groep (/groups/school/<id>/assignments).
+/* Leerlijnen bij een beoordeling, op de opdrachtenpagina van een groep (/groups/school/<id>/assignments) en in de lijst
+ * met studenten links op het bekijk- en beoordeelscherm (/@gebruiker/assignment/<id>/view|review: .review-group-panel
+ * .groups-table > a.item met div.user-status; afgerond = vinkje fa-check, de kleur komt op dat vakje).
  *
  * Simulise kleurt elke afgeronde beoordeling (td[data-status=FINISHED]) groen, ook als niet alle leerlijnen gehaald
  * zijn. Deze module haalt per afgeronde cel de beoordeling per leerlijn op en:
@@ -43,8 +45,9 @@ Ext.register({
     this.open = new Map();      // id -> { t, p } voor cellen die nog niet af zijn, alleen in het geheugen
     Ext.root.setAttribute('data-ext-leerlijnen', '');
     this.over = (e) => {
-      const td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"])');
-      if (td && td !== this.huidig) this.toon(Ext, td, td.dataset.status !== 'FINISHED');
+      let td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"]), .review-group-panel .groups-table > a.item');
+      if (td?.matches('a.item') && !td.querySelector('.user-status')) td = null;
+      if (td && td !== this.huidig) this.toon(Ext, td, !this.af(td));
       else if (!td && this.huidig && !e.target.closest?.('#ext-leerlijnen')) this.verberg();
     };
     document.addEventListener('mouseover', this.over);
@@ -60,11 +63,18 @@ Ext.register({
     }));
   },
 
-  hier() { return /^\/groups\/school\/[^/]+\/assignments/.test(location.pathname); },
+  /* Afgeronde beoordeling? Groepspagina: data-status FINISHED; lijst op het beoordeelscherm: vinkje in .user-status. */
+  af(el) { return el.matches('td') ? el.dataset.status === 'FINISHED' : !!el.querySelector('.user-status .fa-check'); },
+
+  /* Alle afgeronde cellen of rijen op deze pagina. */
+  afgerond() {
+    return [...document.querySelectorAll('table.table-group-assignments-overview td[data-status="FINISHED"], .review-group-panel .groups-table > a.item')]
+      .filter((el) => this.af(el));
+  },
 
   /* Gebruiker en id uit de link in de cel: /@gebruiker/assignment/<id>/view of /review. */
   sleutel(td) {
-    const a = td.querySelector('a[href]');
+    const a = td.matches('a[href]') ? td : td.querySelector('a[href]');
     if (!a) return null;
     const m = new URL(a.href, location.href).pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\//);
     return m ? { user: decodeURIComponent(m[1]), id: m[2] } : null;
@@ -72,8 +82,7 @@ Ext.register({
 
   /* Zet de kleur op alle afgeronde cellen; vraagt op wat nog niet bekend is. Verandert alleen wat afwijkt. */
   pas(Ext) {
-    if (!this.hier()) return;
-    for (const td of document.querySelectorAll('table.table-group-assignments-overview td[data-status="FINISHED"]')) {
+    for (const td of this.afgerond()) {
       const k = this.sleutel(td);
       if (!k) continue;
       this.haal(Ext, k).then((u) => {
@@ -281,6 +290,6 @@ Ext.register({
     this.uitslag = new Map();
     this.open = new Map();
     Ext.root.removeAttribute('data-ext-leerlijnen');
-    document.querySelectorAll('td[data-ext-ll]').forEach((td) => td.removeAttribute('data-ext-ll'));
+    document.querySelectorAll('[data-ext-ll]').forEach((td) => td.removeAttribute('data-ext-ll'));
   },
 });

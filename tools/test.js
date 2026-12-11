@@ -93,6 +93,19 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) }), 300);
   </script></body></html>`;
 
+// Nagebootst bekijkscherm: links de lijst met studenten (.review-group-panel .groups-table > a.item), afgerond = vinkje.
+const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); }</style></head><body>
+  <div class="review-group-panel"><div class="groups-table">
+    <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
+    <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
+    <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
+  </div></div>
+  <script>
+    setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
+      body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) }), 300);
+  </script></body></html>`;
+
 // Groepen van de docent, zoals viewer.groupsByType ze geeft: een oude RV1A (gearchiveerd), geen RV4A, een naam met jaartal.
 // Beoordelingen per leerlijn (assignmentAssignedForUser), zoals de app ze krijgt. a1: alles gehaald; a2: 1 van 3 (rood);
 // a3: 2 van 3 (oranje), met een herkansing waarvan de laatste poging telt en een leerlijn zonder beoordeling bij a2.
@@ -124,7 +137,7 @@ const GROEPEN = [
   });
   const vragen = [];
   await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html',
-    body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p.startsWith('/groups/school/') ? OPDRACHTEN : PAGINA)(new URL(r.request().url())) }));
+    body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p.startsWith('/groups/school/') ? OPDRACHTEN : /\/assignment\//.test(p) ? BEKIJK : PAGINA)(new URL(r.request().url())) }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'], var: j.variables });
@@ -418,6 +431,18 @@ const GROEPEN = [
   await op.reload();
   await op.waitForTimeout(1000);
   check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 5, 'leerlijnen: te oude uitslag op de achtergrond ververst');
+  const bk = await ctx.newPage();
+  bk.on('pageerror', (e) => check(false, `scriptfout op het bekijkscherm: ${e.message}`));
+  await bk.goto('https://ma.simulise.com/@docent/assignment/zelf/view');
+  await bk.waitForFunction(() => document.querySelectorAll('a.item[data-ext-ll]').length === 2, null, { timeout: 5000 }).catch(() => {});
+  const bkKleur = await bk.evaluate(() => ({ ll: ['li-vol', 'li-weinig', 'li-open'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')),
+    bg: getComputedStyle(document.querySelector('#li-weinig .user-status')).backgroundColor }));
+  check(JSON.stringify(bkKleur.ll) === '["vol","weinig",null]' && bkKleur.bg === 'rgb(246, 201, 196)', `leerlijnen: lijst op het bekijkscherm gekleurd (${JSON.stringify(bkKleur)})`);
+  await bk.hover('#li-open');
+  await bk.waitForTimeout(300);
+  const bkKaart = await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
+  check(/1 van 3 leerlijnen al beoordeeld/.test(bkKaart), `leerlijnen: venstertje in de lijst op het bekijkscherm (${JSON.stringify(bkKaart)})`);
+  await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);
   check(await op.evaluate(() => !document.querySelector('td[data-ext-ll], #ext-leerlijnen')), 'leerlijnen uit: kleuren van Simulise terug, geen venstertje');
