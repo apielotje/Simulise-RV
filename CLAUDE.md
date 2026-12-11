@@ -16,6 +16,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/slank.js`: alleen CSS (`html[data-ext-slank]`): bovenbalk `header.header.navbar` 60 -> 40px (niet de paginakop
   `header.header-md`!), blok eronder `section.vbox > header + section` top 40px, kleinere icoontjes/avatar. Ingeklapt
   (`body.nav-collapsed`, zijbalk 70px): logovak 70px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed).
+  Ook de paginakop `#content header.header-md` (Groepen + tabs, Start + Aanpassen) 54 -> 38px; `.header-title` heeft
+  min-height 54px in de cdn-CSS, blok eronder `header.header-md + section` top 38px. Avatar `.thumb-sm` margin-top -1px.
 - `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in
   het menu Aanpassen op Start; zet chrome.storage.sync `klassen` om, net als het zijpaneel. Dat menu (ul.dropdown-menu
   naast button "Aanpassen") bestaat alleen zolang het open is; Ext.volg (50 ms) zet het item erin.

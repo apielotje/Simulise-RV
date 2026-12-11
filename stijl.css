@@ -57,7 +57,23 @@ html[data-ext-slank] header.header.navbar .nav-user .count { top: -7px !importan
   font-size: 10px !important; padding: 1px 4px !important; }
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm,
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm img { width: 22px !important; height: 22px !important; }
+html[data-ext-slank] header.header.navbar .nav-user .thumb-sm { margin-top: -1px !important; }   /* Simulise: -5px, voor 60px */
 html[data-ext-slank] header.header.navbar .nav-user .realtime-status { font-size: 13px !important; }
 html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-header { width: 70px !important; background: rgb(46, 51, 65) !important; }
 html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { width: 20px; overflow: hidden; }
 html[data-ext-slank] body.nav-collapsed header.header.navbar .logo-text { display: none !important; }
+
+/* Ook slank: de paginakop (header.header-md in #content: "Groepen / RV3A" met de tabs Community, Bestanden, ...,
+ * of "Start / Aanpassen") van 54 naar 38px. Het blok eronder staat absoluut op top:54px. De titel heeft in de CSS van
+ * Simulise min-height 54px. */
+html[data-ext-slank] #content header.header.header-md { height: 38px !important; min-height: 38px !important; }
+html[data-ext-slank] #content header.header.header-md + section { top: 38px !important; }
+html[data-ext-slank] #content header.header-md .header-title { height: 38px !important; min-height: 38px !important; }
+html[data-ext-slank] #content header.header-md .header-text-first-item,
+html[data-ext-slank] #content header.header-md .header-text-first-item i { font-size: 18px !important; line-height: 18px !important; }
+html[data-ext-slank] #content header.header-md .header-title .btn { padding: 3px 10px !important; font-size: 13px !important;
+  line-height: 20px !important; }   /* Aanpassen op Start: 34 -> 28px */
+html[data-ext-slank] #content header.header-md ul.nav-tabs { height: 38px !important; }
+html[data-ext-slank] #content header.header-md ul.nav-tabs > li > a { padding: 9px 11px !important; font-size: 13px !important;
+  height: 38px !important; }
+html[data-ext-slank] #content header.header-md ul.nav-tabs .badge { font-size: 11px !important; padding: 2px 6px !important; }
