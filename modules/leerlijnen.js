@@ -1,0 +1,224 @@
+/* Leerlijnen bij een beoordeling, op de opdrachtenpagina van een groep (/groups/school/<id>/assignments).
+ *
+ * Simulise kleurt elke afgeronde beoordeling (td[data-status=FINISHED]) groen, ook als niet alle leerlijnen gehaald
+ * zijn. Deze module haalt per afgeronde cel de beoordeling per leerlijn op en:
+ *   - kleurt de cel naar het deel dat gehaald is: alles groen (zoals Simulise), de helft of meer oranje, minder rood;
+ *   - toont bij aanwijzen een eigen venstertje met per leerlijn de fase en het niveau.
+ * Gehaald = score 1 of hoger (Op koers, Boven verwachting, Behaald). Een leerlijn van de opdracht zonder beoordeling
+ * telt als niet gehaald. Bij een herkansing telt de laatste poging. Een afgeronde cel zonder leerlijnen blijft zoals
+ * Simulise hem maakt.
+ *
+ * Bron: dezelfde velden die de app zelf vraagt (assignmentAssignedForUser > aspects en aspectReviewHistory, uit de
+ * fragmenten van getUserAssignmentAspects); alleen lezen, nooit claimIfUnclaimed. De lijst van de hele groep
+ * (assignedAssignments) geeft aspectReviewHistory leeg terug, dus het is één vraag per cel, vier tegelijk.
+ *
+ * Onthouden in chrome.storage.local leerlijnenCache = { <id van de beoordeling>: { t, u } }, zodat een volgende keer
+ * niet alles opnieuw geladen wordt. Alleen de id en de uitslag (aantal gehaald, en per leerlijn naam, fase, score en
+ * niveau): geen namen of gebruikersnamen van studenten. Wat ouder is dan VERS wordt meteen getoond en op de achtergrond
+ * ververst (een beoordeling kan worden aangepast); na BEWAAR dagen zonder gebruik valt een uitslag weg.
+ */
+Ext.register({
+  id: 'leerlijnen',
+  TEGELIJK: 4,
+  VERS: 12 * 60 * 60 * 1000,
+  BEWAAR: 60 * 24 * 60 * 60 * 1000,
+  MAX: 6000,
+  VRAAG: `query extLeerlijnen($user: String!, $assignmentAssigned: ID!) {
+    assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id
+      aspects { id aspect { id name } }
+      aspectReviewHistory { id phase score attempt createdAt scoreName aspect { id name skill { id weights { level title } } } } } }`,
+
+  init(Ext) {
+    this.aan = true;
+    this.uitslag = new Map();   // id -> Promise<uitslag | null>
+    this.rij = [];              // ids die nog gevraagd moeten worden
+    this.bezig = 0;
+    Ext.root.setAttribute('data-ext-leerlijnen', '');
+    this.over = (e) => {
+      const td = e.target.closest?.('table.table-group-assignments-overview td[data-status="FINISHED"]');
+      if (td && td !== this.huidig) this.toon(Ext, td);
+      else if (!td && this.huidig && !e.target.closest?.('#ext-leerlijnen')) this.verberg();
+    };
+    document.addEventListener('mouseover', this.over);
+    this.weg = () => this.verberg();
+    document.addEventListener('scroll', this.weg, true);
+    this.opslag = {};
+    chrome.storage.local.get('leerlijnenCache').then(({ leerlijnenCache: c }) => {
+      if (c && typeof c === 'object') this.opslag = c;
+    }).catch(() => {}).finally(() => Ext.klaar(() => {
+      if (!this.aan) return;
+      this.pas(Ext);
+      this._stop = Ext.volg(() => this.pas(Ext), 400);
+    }));
+  },
+
+  hier() { return /^\/groups\/school\/[^/]+\/assignments/.test(location.pathname); },
+
+  /* Gebruiker en id uit de link in de cel: /@gebruiker/assignment/<id>/view of /review. */
+  sleutel(td) {
+    const a = td.querySelector('a[href]');
+    if (!a) return null;
+    const m = new URL(a.href, location.href).pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\//);
+    return m ? { user: decodeURIComponent(m[1]), id: m[2] } : null;
+  },
+
+  /* Zet de kleur op alle afgeronde cellen; vraagt op wat nog niet bekend is. Verandert alleen wat afwijkt. */
+  pas(Ext) {
+    if (!this.hier()) return;
+    for (const td of document.querySelectorAll('table.table-group-assignments-overview td[data-status="FINISHED"]')) {
+      const k = this.sleutel(td);
+      if (!k) continue;
+      this.haal(Ext, k).then((u) => {
+        if (!this.aan) return;
+        const w = u ? u.kleur : null;
+        if (w ? td.getAttribute('data-ext-ll') !== w : td.hasAttribute('data-ext-ll')) {
+          if (w) td.setAttribute('data-ext-ll', w); else td.removeAttribute('data-ext-ll');
+        }
+      });
+    }
+  },
+
+  /* Eén uitslag per id: uit de opslag als die er is (te oud: op de achtergrond verversen), anders in de wachtrij met
+   * hooguit TEGELIJK vragen tegelijk. */
+  haal(Ext, k) {
+    if (this.uitslag.has(k.id)) return this.uitslag.get(k.id);
+    const o = this.opslag[k.id];
+    if (o && typeof o.t === 'number') {
+      const p = Promise.resolve(o.u ?? null);
+      this.uitslag.set(k.id, p);
+      if (Date.now() - o.t > this.VERS) { this.rij.push({ k, stil: true }); this.volgende(Ext); }
+      return p;
+    }
+    const p = new Promise((klaar) => { this.rij.push({ k, klaar }); this.volgende(Ext); });
+    this.uitslag.set(k.id, p);
+    return p;
+  },
+
+  /* Schrijft de opslag weg, hooguit eens per seconde. Gooit oude uitslagen weg en houdt er hooguit MAX. */
+  bewaar() {
+    clearTimeout(this._bewaar);
+    this._bewaar = setTimeout(() => {
+      const nu = Date.now();
+      const rijen = Object.entries(this.opslag).filter(([, o]) => nu - (o?.t || 0) < this.BEWAAR)
+        .sort((a, b) => b[1].t - a[1].t).slice(0, this.MAX);
+      this.opslag = Object.fromEntries(rijen);
+      chrome.storage.local.set({ leerlijnenCache: this.opslag }).catch(() => {});
+    }, 1000);
+  },
+
+  volgende(Ext) {
+    while (this.aan && this.bezig < this.TEGELIJK && this.rij.length) {
+      const { k, klaar, stil } = this.rij.shift();
+      this.bezig++;
+      const mislukt = () => { if (!stil) { this.uitslag.delete(k.id); klaar(null); } };   // later opnieuw proberen mag
+      Ext.gql('extLeerlijnen', this.VRAAG, { user: k.user, assignmentAssigned: k.id })
+        .then((r) => {
+          const d = r.data?.assignmentAssigned;
+          if (!d || !this.aan) return mislukt();
+          const u = this.reken(d);
+          this.opslag[k.id] = { t: Date.now(), u };
+          this.bewaar();
+          if (stil) { this.uitslag.set(k.id, Promise.resolve(u)); this.pas(Ext); } else klaar(u);
+        })
+        .catch(mislukt)
+        .finally(() => { this.bezig--; this.volgende(Ext); });
+    }
+  },
+
+  /* Van het antwoord naar { gehaald, totaal, kleur, regels }. null als er geen leerlijnen zijn. */
+  reken(d) {
+    if (!d) return null;
+    const hist = d.aspectReviewHistory || [];
+    const laatste = new Map();
+    for (const h of hist) {
+      const id = h.aspect?.id;
+      if (!id) continue;
+      const oud = laatste.get(id);
+      const later = !oud || (h.attempt ?? 0) > (oud.attempt ?? 0)
+        || ((h.attempt ?? 0) === (oud.attempt ?? 0) && String(h.createdAt || '') > String(oud.createdAt || ''));
+      if (later) laatste.set(id, h);
+    }
+    const lijnen = new Map();
+    for (const a of d.aspects || []) if (a.aspect?.id) lijnen.set(a.aspect.id, a.aspect.name);
+    for (const [id, h] of laatste) if (!lijnen.has(id)) lijnen.set(id, h.aspect.name);
+    if (!lijnen.size || !laatste.size) return null;
+    const regels = [...lijnen].map(([id, naam]) => {
+      const h = laatste.get(id);
+      const score = h ? Number(h.score) : -1;
+      return { naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score,
+        niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld', gehaald: score >= 1 };
+    }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
+    const gehaald = regels.filter((r) => r.gehaald).length;
+    const deel = gehaald / regels.length;
+    return { gehaald, totaal: regels.length, kleur: deel === 1 ? 'vol' : deel >= 0.5 ? 'deels' : 'weinig', regels };
+  },
+
+  vak() {
+    if (this._vak?.host.isConnected) return this._vak;
+    this._vak = Ext.eigenVak('ext-leerlijnen', `
+      :host { all: initial; position: fixed; z-index: 2147483000; pointer-events: none; }
+      .kaart { font: 12px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; color: #2e3341; background: #fff;
+        border: 1px solid #dfe3ea; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.14); padding: 8px 10px; min-width: 220px; max-width: 340px; }
+      .kop { font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 12px; }
+      .pct { font-weight: 600; padding: 0 6px; border-radius: 9px; color: #fff; }
+      .vol .pct { background: #3c9a5f; } .deels .pct { background: #e8891c; } .weinig .pct { background: #d0463b; }
+      .regel { display: grid; grid-template-columns: 10px 1fr auto; gap: 7px; align-items: center; padding: 2px 0; }
+      .stip { width: 9px; height: 9px; border-radius: 50%; background: #c3c8d2; }
+      .s0 .stip { background: #d0463b; } .s1 .stip { background: #3c9a5f; } .s2 .stip { background: #1f6b3d; }
+      .niveau { color: #6b7280; white-space: nowrap; }
+      .stil { color: #6b7280; }`);
+    return this._vak;
+  },
+
+  async toon(Ext, td) {
+    this.huidig = td;
+    const k = this.sleutel(td);
+    if (!k) return;
+    const { host, shadow } = this.vak();
+    const zet = (html) => {
+      shadow.querySelector('.kaart')?.remove();
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      shadow.append(div.firstElementChild);
+      host.style.display = '';
+      const r = td.getBoundingClientRect(), b = host.getBoundingClientRect();
+      let x = r.right + 8, y = r.top;
+      if (x + b.width > innerWidth - 8) x = r.left - b.width - 8;
+      if (y + b.height > innerHeight - 8) y = innerHeight - b.height - 8;
+      host.style.left = `${Math.max(8, x)}px`;
+      host.style.top = `${Math.max(8, y)}px`;
+    };
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    zet('<div class="kaart"><span class="stil">Leerlijnen ophalen…</span></div>');
+    const u = await this.haal(Ext, k);
+    if (this.huidig !== td || !this.aan) return;
+    if (!u) { zet('<div class="kaart"><span class="stil">Geen leerlijnen bij deze beoordeling</span></div>'); return; }
+    zet(`<div class="kaart ${u.kleur}"><div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span>`
+      + `<span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span></div>`
+      + u.regels.map((r) => `<div class="regel s${r.score < 0 ? 'x' : Math.min(r.score, 2)}"><span class="stip"></span>`
+        + `<span>${esc(r.naam)}${r.fase != null ? ` <span class="niveau">· fase ${esc(r.fase)}</span>` : ''}</span>`
+        + `<span class="niveau">${esc(r.niveau)}</span></div>`).join('')
+      + '</div>');
+  },
+
+  verberg() {
+    this.huidig = null;
+    if (this._vak) this._vak.host.style.display = 'none';
+  },
+
+  destroy(Ext) {
+    this.aan = false;
+    this._stop?.();
+    clearTimeout(this._bewaar);
+    if (this.opslag && Object.keys(this.opslag).length) chrome.storage.local.set({ leerlijnenCache: this.opslag }).catch(() => {});
+    document.removeEventListener('mouseover', this.over);
+    document.removeEventListener('scroll', this.weg, true);
+    this._vak?.host.remove();
+    this._vak = null;
+    this.huidig = null;
+    this.rij = [];
+    this.uitslag = new Map();
+    Ext.root.removeAttribute('data-ext-leerlijnen');
+    document.querySelectorAll('td[data-ext-ll]').forEach((td) => td.removeAttribute('data-ext-ll'));
+  },
+});

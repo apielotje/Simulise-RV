@@ -32,6 +32,14 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   chrome.storage.local `mFilter` (over klassen heen); telt per klas alleen wat daar bestaat.
 - `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
   onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).
+- `modules/leerlijnen.js`: afgeronde cellen (`td[data-status=FINISHED]`) kleuren naar deel gehaalde leerlijnen
+  (`data-ext-ll` vol/deels >= 50%/weinig) en venstertje bij aanwijzen. Per cel `assignmentAssignedForUser(user: "@naam", id)`
+  met `aspects` en `aspectReviewHistory { phase score attempt createdAt scoreName aspect { id name skill { weights } } }`
+  (uit de fragmenten van getUserAssignmentAspects; nooit claimIfUnclaimed). Gehaald = score >= 1; RV-beroepsleerlijnen
+  -1/0/1/2 (Niet beoordeeld, Nog niet aangetoond, Op koers, Boven verwachting), BAVA 0/1. `assignedAssignments` met
+  filter group: geeft aspectReviewHistory leeg, dus per cel, 4 tegelijk. Cache `leerlijnenCache` { id: { t, u } },
+  ouder dan 12 uur op de achtergrond verversen, na 60 dagen weg. De groepspagina zelf is HTML van de server; de
+  vragen van de app staan in simulise.js (cdn).
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
@@ -56,7 +64,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   middelste getal omhoog en laatste op 0 (0.6.1 → 0.7.0). `GH.nieuwer` vergelijkt per getal, dus 0.6.10 > 0.6.9.
 - Voor elke push: `node tools/test.js` (in deze cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
 - Nederlands in UI-teksten en commentaar.
-- Geen persoonsgegevens van studenten in code, commits, logs of opslag. Gebruikersnamen staan in URL's (`/@naam/...`).
+- Geen persoonsgegevens van studenten in code, commits, logs of opslag. Uitzondering (op verzoek van Ruben): `leerlijnenCache` bewaart per
+  beoordelings-id de uitslag per leerlijn, zonder namen of gebruikersnamen. Gebruikersnamen staan in URL's (`/@naam/...`).
 - Niets naar externe servers behalve GitHub (alleen de eigen bestanden ophalen).
 - Selecteer nooit op `data-v-xxxx` van Vue; eigen UI in een shadow root of met eigen classes (`ext-`).
 - Alleen GraphQL-vragen die de app van Simulise zelf ook stelt; geen mutaties zonder overleg.

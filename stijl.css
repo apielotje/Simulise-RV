@@ -77,3 +77,10 @@ html[data-ext-slank] #content header.header-md ul.nav-tabs { height: 38px !impor
 html[data-ext-slank] #content header.header-md ul.nav-tabs > li > a { padding: 9px 11px !important; font-size: 13px !important;
   height: 38px !important; }
 html[data-ext-slank] #content header.header-md ul.nav-tabs .badge { font-size: 11px !important; padding: 2px 6px !important; }
+
+/* Module leerlijnen: afgeronde beoordeling gekleurd naar het deel van de leerlijnen dat gehaald is. 'vol' blijft het groen
+ * van Simulise; 'deels' (de helft of meer) oranje, 'weinig' (minder dan de helft) rood. Het vinkje blijft staan. */
+html[data-ext-leerlijnen] td[data-ext-ll="deels"] { background-color: #fbe0bf !important; }
+html[data-ext-leerlijnen] td[data-ext-ll="deels"] a, html[data-ext-leerlijnen] td[data-ext-ll="deels"] i { color: #c26a0a !important; }
+html[data-ext-leerlijnen] td[data-ext-ll="weinig"] { background-color: #f6c9c4 !important; }
+html[data-ext-leerlijnen] td[data-ext-ll="weinig"] a, html[data-ext-leerlijnen] td[data-ext-ll="weinig"] i { color: #b0362c !important; }

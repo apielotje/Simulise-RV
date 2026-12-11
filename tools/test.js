@@ -70,8 +70,8 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Meetmomenten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen bij de opleiding.</small></td><td></td><td></td></tr>
     <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M01-You Connect-Finishweek</a></div></td>
-      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
-      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+      <td id="cel-vol" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s1/assignment/a1/view?x=1"><i class="fa fa-check"></i></a></td>
+      <td id="cel-weinig" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s2/assignment/a2/view"><i class="fa fa-check"></i></a></td></tr>
     <tr id="rij-b"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment RV burgerschap M1 (Cohort 2026)</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
@@ -80,14 +80,30 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
       <small class="text-muted td-small">Onderstaande opdrachten horen niet bij een plan.</small></td><td></td><td></td></tr>
     <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">RV26-M02-Kunstkamer-Pitstopweek</a>
       <small class="text-muted reviewers"><strong>Beoordelaars: 2</strong><br><a><small>Deadline: 1-1-2027</small></a></small></div></td>
-      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
+      <td id="cel-deels" class="text-center success full-column-size" data-status="FINISHED"><a href="/@s1/assignment/a3/review"><i class="fa fa-check"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
     <tr id="rij-x"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Module 1 Nederlands: Schrijven RV1</a></div></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
       <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
-  </tbody></table></section></div></div></div></section></section></body></html>`;
+  </tbody></table></section></div></div></div></section></section>
+  <script>
+    setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
+      body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) }), 300);
+  </script></body></html>`;
 
 // Groepen van de docent, zoals viewer.groupsByType ze geeft: een oude RV1A (gearchiveerd), geen RV4A, een naam met jaartal.
+// Beoordelingen per leerlijn (assignmentAssignedForUser), zoals de app ze krijgt. a1: alles gehaald; a2: 1 van 3 (rood);
+// a3: 2 van 3 (oranje), met een herkansing waarvan de laatste poging telt en een leerlijn zonder beoordeling bij a2.
+const W = { weights: [{ level: -1, title: 'Niet beoordeeld' }, { level: 0, title: 'Nog niet aangetoond' }, { level: 1, title: 'Op koers' }, { level: 2, title: 'Boven verwachting' }] };
+const lijn = (id, naam) => ({ id: 'x' + id, aspect: { id, name: naam } });
+const oordeel = (id, naam, score, scoreName, attempt = 1, createdAt = '2026-11-01') => ({ id: 'h' + id + attempt, phase: 1, score, attempt, createdAt, scoreName, aspect: { id, name: naam, skill: { id: 's', ...W } } });
+const LEERLIJNEN = {
+  a1: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 2, 'Boven verwachting'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers')] },
+  a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond')] },
+  a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
+};
+
 const GROEPEN = [
   { __typename: 'SchoolGroup', id: 'oud-rv1a', name: 'RV1A', isArchived: true },
   { __typename: 'SchoolGroup', id: 'id-rv1a', name: 'RV1A', isArchived: false },
@@ -108,8 +124,9 @@ const GROEPEN = [
     body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p.startsWith('/groups/school/') ? OPDRACHTEN : PAGINA)(new URL(r.request().url())) }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
-    vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'] });
+    vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'], var: j.variables });
     const data = j.operationName === 'extWachtteller' ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
+      : j.operationName === 'extLeerlijnen' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, ...LEERLIJNEN[j.variables.assignmentAssigned] } }
       : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
@@ -241,7 +258,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 7, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 8, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -357,6 +374,35 @@ const GROEPEN = [
   m = await maten();
   check(m.kolom === 75 && m.rij >= 51 && m.uitleg === 'block', `compact uit: opdrachtenpagina weer zoals Simulise hem maakt (${JSON.stringify(m)})`);
   await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
+
+  // ---------- Leerlijnen bij beoordelingen ----------
+  const llKleuren = () => op.evaluate(() => ['cel-vol', 'cel-weinig', 'cel-deels'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')));
+  await op.waitForFunction(() => document.querySelectorAll('td[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
+  check(JSON.stringify(await llKleuren()) === '["vol","weinig","deels"]', `leerlijnen: kleur naar deel gehaald, herkansing telt laatste poging (${JSON.stringify(await llKleuren())})`);
+  const llVragen = vragen.filter((v) => v.naam === 'extLeerlijnen');
+  check(llVragen.length === 3 && llVragen.every((v) => v.var.user.startsWith('@')), `leerlijnen: één vraag per afgeronde cel, gebruiker met @ (${llVragen.length})`);
+  check(await op.evaluate(() => getComputedStyle(document.getElementById('cel-weinig')).backgroundColor) === 'rgb(246, 201, 196)', 'leerlijnen: minder dan de helft gehaald is rood');
+  await op.hover('#cel-deels');
+  await op.waitForTimeout(200);
+  const llKaart = await op.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
+  check(/2 van 3 leerlijnen gehaald/.test(llKaart) && /67%/.test(llKaart) && /3\. Ontwerpen[\s\S]*Nog niet aangetoond/.test(llKaart), `leerlijnen: venstertje bij aanwijzen met niveau per leerlijn (${JSON.stringify(llKaart)})`);
+  await op.hover('#rij-x td.sticky');
+  await op.waitForTimeout(100);
+  check(await op.evaluate(() => getComputedStyle(document.getElementById('ext-leerlijnen')).display) === 'none', 'leerlijnen: venstertje weg buiten een beoordeling');
+  await op.waitForTimeout(1300);
+  const llOpslag = await sw.evaluate(() => chrome.storage.local.get('leerlijnenCache').then((x) => x.leerlijnenCache));
+  check(Object.keys(llOpslag || {}).sort().join() === 'a1,a2,a3' && !JSON.stringify(llOpslag).includes('@s'), 'leerlijnen: uitslagen lokaal bewaard, zonder gebruikersnamen');
+  await op.reload();
+  await op.waitForFunction(() => document.querySelectorAll('td[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
+  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 3 && JSON.stringify(await llKleuren()) === '["vol","weinig","deels"]', 'leerlijnen: na herladen uit de opslag, geen nieuwe vragen');
+  await sw.evaluate(() => chrome.storage.local.get('leerlijnenCache').then(({ leerlijnenCache: c }) => { c.a2.t -= 13 * 3600 * 1000; return chrome.storage.local.set({ leerlijnenCache: c }); }));
+  await op.reload();
+  await op.waitForTimeout(1000);
+  check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 4, 'leerlijnen: te oude uitslag op de achtergrond ververst');
+  await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
+  await op.waitForTimeout(300);
+  check(await op.evaluate(() => !document.querySelector('td[data-ext-ll], #ext-leerlijnen')), 'leerlijnen uit: kleuren van Simulise terug, geen venstertje');
+  await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: true }));
 
   const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
 

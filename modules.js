@@ -11,6 +11,7 @@ globalThis.MODULES = [
   { id: 'compact', naam: 'Compacte opdrachten', uitleg: 'Opdrachtenpagina van een groep kleiner: smallere kolommen en lagere rijen, zodat er meer op je scherm past', sleutel: 'compact' },
   { id: 'inklappen', naam: 'Secties inklappen', uitleg: 'Klik op Meetmomenten, Opdrachten of een plan op de opdrachtenpagina om die sectie in of uit te klappen', sleutel: 'inklappen' },
   { id: 'slank', naam: 'Slanke bovenbalk', uitleg: 'Bovenbalk en paginakop (zoals Groepen met de tabs) minder hoog met kleinere icoontjes; met ingeklapte zijbalk alleen het logo op donker', sleutel: 'slank' },
+  { id: 'leerlijnen', naam: 'Leerlijnen bij beoordelingen', uitleg: 'Op de opdrachtenpagina: afgeronde beoordelingen oranje of rood als niet alle leerlijnen gehaald zijn, en bij aanwijzen het niveau per leerlijn', sleutel: 'leerlijnen' },
   { id: 'filterbalk', naam: 'Eigen filterbalk', uitleg: 'Op de opdrachtenpagina: knoppen naar je klassen en filters per module (M01, M02, ...) in plaats van het filterveld van Simulise', sleutel: 'filterbalk' },
 ];
 
@@ -23,4 +24,5 @@ globalThis.STANDAARD = {
   inklappen: true,
   filterbalk: true,
   slank: true,
+  leerlijnen: true,
 };
