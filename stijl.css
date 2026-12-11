@@ -138,4 +138,5 @@ html[data-ext-compact] .assignment-details .badge-pill.background-brand-success.
 #ext-deadline { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 9px; border-radius: 10px; font-size: 11px;
   font-weight: 600; color: #1c2230; background: #fff; white-space: nowrap; }
 #ext-deadline::before { content: '\23F0'; font-size: 11px; }
-#ext-deadline b { background: #d0463b; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 10px; }
+#ext-deadline b { color: #fff; border-radius: 8px; padding: 0 6px; font-size: 10px; }
+#ext-deadline b.laat { background: #d0463b; } #ext-deadline b.optijd { background: #3c9a5f; }

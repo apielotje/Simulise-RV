@@ -299,8 +299,9 @@ Ext.register({
   },
 
   /* Deadline als pilletje bij de labels in de kop van het bekijk- en beoordeelscherm (op de plek van "Meer instellingen
-   * bekijken", dat compact verbergt), met "te laat" als de student te laat inleverde. Velden uit assignedAssignmentFields
-   * van de app (endDate, isLate); per id één keer gevraagd, alleen in het geheugen. */
+   * bekijken", dat compact verbergt). Erachter: "op tijd" of "te laat" uit het moment van inleveren (deliveredAt) tegen
+   * de deadline (endDate); niet ingeleverd en deadline voorbij: "niet ingeleverd". Niet isLate van Simulise: dat is al
+   * waar zodra de deadline voorbij is, ook bij wie op tijd inleverde. Per id één keer gevraagd, alleen in het geheugen. */
   async deadline(Ext) {
     const m = location.pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\/(view|review)/);
     const rij = document.querySelector('.width-filling-header .assignment-details > .d-flex');
@@ -311,7 +312,7 @@ Ext.register({
     this.deadlines ||= new Map();
     if (!this.deadlines.has(id)) {
       this.deadlines.set(id, Ext.gql('extDeadline', `query extDeadline($user: String!, $assignmentAssigned: ID!) {
-        assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id endDate isLate } }`,
+        assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id endDate deliveredAt } }`,
       { user: decodeURIComponent(m[1]), assignmentAssigned: id }).then((x) => x.data?.assignmentAssigned || null));
     }
     const d = await this.deadlines.get(id);
@@ -324,10 +325,15 @@ Ext.register({
     const t = d.endDate ? new Date(d.endDate) : null;
     const twee = (n) => String(n).padStart(2, '0');
     pil.textContent = t && !isNaN(t) ? `Deadline ${t.getDate()}-${t.getMonth() + 1}-${t.getFullYear()} ${twee(t.getHours())}:${twee(t.getMinutes())}` : 'Geen deadline';
-    if (d.isLate) {
-      const laat = document.createElement('b');
-      laat.textContent = 'te laat';
-      pil.append(laat);
+    const ingeleverd = d.deliveredAt ? new Date(d.deliveredAt) : null;
+    const soort = !t || isNaN(t) ? null
+      : ingeleverd && !isNaN(ingeleverd) ? (ingeleverd > t ? ['te laat', 'laat'] : ['op tijd', 'optijd'])
+        : t < new Date() ? ['niet ingeleverd', 'laat'] : null;
+    if (soort) {
+      const b = document.createElement('b');
+      b.textContent = soort[0];
+      b.className = soort[1];
+      pil.append(b);
     }
     rij.append(pil);
   },
