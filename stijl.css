@@ -24,3 +24,14 @@ html[data-ext-compact] .table-group-assignments-overview td.divider-title > br,
 html[data-ext-compact] .table-group-assignments-overview td.divider-title > .td-small { display: none !important; }
 html[data-ext-compact] .table-group-assignments-overview tr.active > td { padding-top: 3px !important; padding-bottom: 3px !important; }
 html[data-ext-compact] .table-group-assignments-overview tr > td[colspan]:only-child { padding: 2px 8px !important; }
+
+/* Module inklappen: klik op een sectiekop (td.divider-title) klapt de rijen eronder in. */
+html[data-ext-inklappen] .table-group-assignments-overview td.divider-title { cursor: pointer; user-select: none; }
+html[data-ext-inklappen] .table-group-assignments-overview tr[data-ext-verborgen] { display: none !important; }
+.ext-klap { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; vertical-align: middle; }
+.ext-klap .ext-pijl { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent;
+  border-right: 5px solid transparent; border-top: 6px solid currentColor; transition: transform .15s; }
+.ext-klap.ext-dicht .ext-pijl { transform: rotate(-90deg); }
+.ext-klap .ext-aantal:empty { display: none; }
+.ext-klap .ext-aantal { order: 2; min-width: 18px; padding: 0 6px; border-radius: 999px; background: #eef1f4;
+  color: #5b6470; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; }

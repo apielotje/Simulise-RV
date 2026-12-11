@@ -46,6 +46,12 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
     <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Een</div></a></div></th>
     <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Twee</div></a></div></th>
   </tr></thead><tbody>
+    <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Meetmomenten<br>
+      <small class="text-muted td-small">Onderstaande opdrachten horen bij de opleiding.</small></td><td></td><td></td></tr>
+    <tr id="rij-m"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Meetmoment 1</a></div></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+    <tr id="tussen"><td colspan="3" style="padding-top: 11px;"></td></tr>
     <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Opdrachten<br>
       <small class="text-muted td-small">Onderstaande opdrachten horen niet bij een plan.</small></td><td></td><td></td></tr>
     <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Opdracht 1</a>
@@ -186,7 +192,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 4, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 5, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -273,6 +279,36 @@ const GROEPEN = [
   m = await maten();
   check(m.kolom === 75 && m.rij >= 51 && m.uitleg === 'block', `compact uit: opdrachtenpagina weer zoals Simulise hem maakt (${JSON.stringify(m)})`);
   await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
+
+  // ---------- Secties inklappen ----------
+  const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
+  const kopMeet = op.locator('td.divider-title', { hasText: 'Meetmomenten' });
+  await kopMeet.locator('.ext-klap').waitFor({ timeout: 5000 }).catch(() => {});
+  check((await op.locator('.ext-klap').count()) === 2, 'elke sectiekop krijgt een pijltje');
+  check(await zichtbaar('rij-m') && await zichtbaar('rij'), 'secties staan eerst open');
+  await kopMeet.click();
+  check(!(await zichtbaar('rij-m')) && await zichtbaar('rij') && await zichtbaar('tussen'), 'klik klapt alleen die sectie in (tussenrij blijft)');
+  check((await kopMeet.locator('.ext-aantal').textContent()) === '1' && (await kopMeet.getAttribute('aria-expanded')) === 'false', 'ingeklapte sectie toont het aantal rijen');
+  await op.reload();
+  await op.waitForFunction(() => document.getElementById('rij-m')?.hasAttribute('data-ext-verborgen'), null, { timeout: 5000 }).catch(() => {});
+  check(!(await zichtbaar('rij-m')), 'ingeklapt blijft onthouden na herladen');
+  // Vue bouwt de rijen opnieuw op: de sectie moet ingeklapt blijven
+  await op.evaluate(() => { const b = document.querySelector('tbody'); b.innerHTML = b.innerHTML.replace(/ data-ext-verborgen=""/g, '').replace(/<span class="ext-klap.*?<\/span><\/span>/g, ''); });
+  await op.waitForFunction(() => document.getElementById('rij-m')?.hasAttribute('data-ext-verborgen'), null, { timeout: 3000 }).catch(() => {});
+  check(!(await zichtbaar('rij-m')) && (await op.locator('.ext-klap').count()) === 2, 'na opnieuw opbouwen door Vue weer ingeklapt, met pijltjes');
+  await op.waitForTimeout(800);   // laatste ronde van Ext.volg na het opbouwen afwachten
+  const telVolg = await op.evaluate(() => new Promise((klaar) => { let n = 0; const mo = new MutationObserver((l) => { n += l.length; });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true }); setTimeout(() => { mo.disconnect(); klaar(n); }, 1500); }));
+  check(telVolg === 0, `geen eindeloze lus van wijzigingen (${telVolg} in 1,5 s)`);
+  await kopMeet.click();
+  check(await zichtbaar('rij-m') && (await kopMeet.locator('.ext-aantal').textContent()) === '', 'tweede klik klapt weer uit');
+  await kopMeet.click();
+  await sw.evaluate(() => chrome.storage.sync.set({ inklappen: false }));
+  await op.waitForTimeout(300);
+  check(await zichtbaar('rij-m') && (await op.locator('.ext-klap').count()) === 0, 'module uit: alles zichtbaar en geen pijltjes');
+  await sw.evaluate(() => chrome.storage.sync.set({ inklappen: true }));
+  await op.waitForFunction(() => document.getElementById('rij-m')?.hasAttribute('data-ext-verborgen'), null, { timeout: 3000 }).catch(() => {});
+  check(!(await zichtbaar('rij-m')), 'module weer aan: de onthouden stand komt terug');
   await op.close();
 
   // ---------- Bijwerken vanaf GitHub ----------
