@@ -28,7 +28,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub
 
 ## Regels
-- **Elke wijziging die naar main gaat: versie in manifest.json ophogen**, anders ziet "Nu bijwerken" hem niet.
+- **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**,
+  anders ziet "Nu bijwerken" hem niet. Alleen documentatie of `tools/` gewijzigd (README.md, CLAUDE.md, test.js): niet ophogen.
 - Voor elke push: `node tools/test.js` (in deze cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
 - Nederlands in UI-teksten en commentaar.
 - Geen persoonsgegevens van studenten in code, commits, logs of opslag. Gebruikersnamen staan in URL's (`/@naam/...`).
