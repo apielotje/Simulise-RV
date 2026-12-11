@@ -4,3 +4,23 @@
 
 /* Module hulpknop */
 html[data-ext-hulpknop-weg] a.support-button { display: none !important; }
+
+/* Module compact: opdrachtenpagina van een groep. Simulise zet hoogtes in eigen CSS (cdn) en padding-top inline,
+ * vandaar !important. Kolom per student 75px -> 34px, kop 140px -> 96px, rijen van ~60-105px naar ~32-46px. */
+html[data-ext-compact] .table-group-assignments-overview.rotated-header th { height: 96px !important; }
+html[data-ext-compact] .table-group-assignments-overview .rotated-header-container { width: 34px !important; }
+html[data-ext-compact] .table-group-assignments-overview .rotated-header-content { width: 140px !important;
+  transform: translateX(34px) rotate(-45deg) !important; padding-right: 16px !important; line-height: 2.2 !important;
+  font-size: 12px !important; }
+html[data-ext-compact] .table-group-assignments-overview > tbody > tr,
+html[data-ext-compact] .table-group-assignments-overview > tbody > tr > td { height: auto !important; }
+html[data-ext-compact] .table-group-assignments-overview td.full-column-size > a { height: auto !important; min-height: 26px !important; }
+html[data-ext-compact] .table-group-assignments-overview td.sticky.left { padding: 3px 8px !important; }
+html[data-ext-compact] .table-group-assignments-overview .reviewers { margin-top: 1px !important; }
+html[data-ext-compact] .table-group-assignments-overview .reviewers > br { display: none !important; }
+html[data-ext-compact] .table-group-assignments-overview .reviewers > a { margin-left: 10px; }
+html[data-ext-compact] .table-group-assignments-overview td.divider-title { font-size: 15px !important; padding: 6px 8px 3px !important; }
+html[data-ext-compact] .table-group-assignments-overview td.divider-title > br,
+html[data-ext-compact] .table-group-assignments-overview td.divider-title > .td-small { display: none !important; }
+html[data-ext-compact] .table-group-assignments-overview tr.active > td { padding-top: 3px !important; padding-bottom: 3px !important; }
+html[data-ext-compact] .table-group-assignments-overview tr > td[colspan]:only-child { padding: 2px 8px !important; }

@@ -13,6 +13,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
   actief en er staat een tegel met /assignments/assigned; de balk komt voor `div.p-0` (het tegelblok) en verschijnt pas
   na het ophalen van de klassen.
+- `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
+  (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
+  padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
 - `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
 - `paneel.html/.js`: zijpaneel (ook options_page). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een

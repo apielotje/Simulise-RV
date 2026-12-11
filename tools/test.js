@@ -33,6 +33,27 @@ const STARTPAGINA = `<!DOCTYPE html><html><head></head><body>
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) });
   </script></body></html>`;
+// Nagebootste opdrachtenpagina van een groep: zelfde classes en maten als Simulise (kolom 75px, cel 51px hoog via
+// de CSS van Simulise, padding-top inline). Neppe namen.
+const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
+  .rotated-header th { height: 140px; } .rotated-header-container { width: 75px; }
+  .rotated-header-content { width: 200px; transform: translateX(75px) rotate(-45deg); padding-right: 50px; line-height: 4; }
+  .table-group-assignments-overview td { height: 51px; padding: 5px 10px; }
+  .full-column-size > a { display: flex; height: 100%; } .td-small { display: block; }
+</style></head><body><section id="content"><div class="panel"><section class="panel-body">
+  <table class="table table-group-assignments-overview rotated-header"><thead><tr class="bg-white sticky top">
+    <th class="bg-white sticky left top"></th>
+    <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Een</div></a></div></th>
+    <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Twee</div></a></div></th>
+  </tr></thead><tbody>
+    <tr class="active"><td class="divider-title sticky left" style="padding-top: 11px;"><i class="fa fa-book-open"></i> Opdrachten<br>
+      <small class="text-muted td-small">Onderstaande opdrachten horen niet bij een plan.</small></td><td></td><td></td></tr>
+    <tr id="rij"><td class="sticky left bg-white"><div class="position-relative"><a class="divider-plan">Opdracht 1</a>
+      <small class="text-muted reviewers"><strong>Beoordelaars: 2</strong><br><a><small>Deadline: 1-1-2027</small></a></small></div></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td>
+      <td class="text-center blank full-column-size"><a class="text-muted"><i class="fa fa-circle"></i></a></td></tr>
+  </tbody></table></section></div></section></body></html>`;
+
 // Groepen van de docent, zoals viewer.groupsByType ze geeft: een oude RV1A (gearchiveerd), geen RV4A, een naam met jaartal.
 const GROEPEN = [
   { __typename: 'SchoolGroup', id: 'oud-rv1a', name: 'RV1A', isArchived: true },
@@ -51,7 +72,7 @@ const GROEPEN = [
   });
   const vragen = [];
   await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html',
-    body: new URL(r.request().url()).pathname === '/@docent' ? STARTPAGINA : PAGINA }));
+    body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p.startsWith('/groups/school/') ? OPDRACHTEN : PAGINA)(new URL(r.request().url())) }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'] });
@@ -165,7 +186,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 3, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 4, 'zijpaneel toont een schakelaar per module');
   check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
@@ -234,6 +255,25 @@ const GROEPEN = [
   await start.waitForTimeout(1200);
   check((await balk.count()) === 0, 'geen klassenbalk op een pagina met tegels die niet je startpagina is (zoals een studentprofiel)');
   await start.close();
+
+  // ---------- Compacte opdrachtenpagina ----------
+  const op = await ctx.newPage();
+  op.on('pageerror', (e) => check(false, `scriptfout op de opdrachtenpagina: ${e.message}`));
+  await op.goto('https://ma.simulise.com/groups/school/id-rv1a/assignments?filters=');
+  await op.waitForFunction(() => document.documentElement.hasAttribute('data-ext-compact'), null, { timeout: 5000 }).catch(() => {});
+  const maten = () => op.evaluate(() => ({
+    kolom: document.querySelector('.rotated-header-container').getBoundingClientRect().width,
+    rij: document.getElementById('rij').getBoundingClientRect().height,
+    uitleg: getComputedStyle(document.querySelector('.td-small')).display,
+  }));
+  let m = await maten();
+  check(m.kolom === 34 && m.rij < 51 && m.uitleg === 'none', `compact: smalle kolommen, lagere rijen, geen uitleg (${JSON.stringify(m)})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ compact: false }));
+  await op.waitForTimeout(300);
+  m = await maten();
+  check(m.kolom === 75 && m.rij >= 51 && m.uitleg === 'block', `compact uit: opdrachtenpagina weer zoals Simulise hem maakt (${JSON.stringify(m)})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
+  await op.close();
 
   // ---------- Bijwerken vanaf GitHub ----------
   const pn = await ctx.newPage();
