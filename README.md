@@ -10,7 +10,27 @@ Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal 
 4. Open Simulise. Het zijpaneel open je met de knop **Extensie** (tandwiel) onderaan het menu van Simulise,
    of met het icoon van de extensie (puzzelstukje, eventueel vastpinnen).
 
-Bijwerken: `git pull`. Na elke wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` en herlaad Simulise.
+## Bijwerken
+De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan
+krijgt het icoon een oranje ↑ en klik je in het zijpaneel op **Nu bijwerken**: de gewijzigde bestanden worden in
+je extensiemap geschreven en de extensie herlaadt zichzelf. Herlaad daarna je Simulise-tabbladen.
+
+Eenmalig instellen (zijpaneel > Bijwerken > Instellen):
+1. **GitHub-token**, omdat de repo privé is. Op GitHub: Settings > Developer settings > Personal access tokens >
+   Fine-grained tokens > Generate new token. Repository access: *Only select repositories* > Simulise-RV.
+   Permissions: *Contents: Read-only*. Plak het token in het zijpaneel; het blijft op deze computer.
+2. **Extensiemap**: de map met `manifest.json` die je in `chrome://extensions` hebt geladen. Chrome vraagt bij
+   een update soms opnieuw om toestemming voor de map (één klik).
+
+Tijdens het ontwikkelen (zijpaneel > Bijwerken > Ontwikkelaar):
+- **Geforceerd bijwerken** haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer, en herlaadt.
+- **Tak**: kies een andere tak dan `main` om die uit te proberen. Leeg = `main`.
+
+Er wordt nooit iets verwijderd: een bestand dat uit de repo is gehaald blijft in je map staan.
+Met git kan het ook: `git pull` en dan ↻ bij de extensie in `chrome://extensions`.
+
+## Zelf aanpassen
+Na elke wijziging in de code: klik ↻ bij de extensie in `chrome://extensions` en herlaad Simulise.
 
 ## Hoe het werkt
 | Bestand | Wat |
@@ -22,7 +42,9 @@ Bijwerken: `git pull`. Na elke wijziging in de code: klik ↻ bij de extensie in
 | `brug.js` | Draait in de pagina zelf; stelt GraphQL-vragen met je eigen Simulise-sessie |
 | `stijl.css` | CSS op de pagina van Simulise |
 | `paneel.html/.js` | Zijpaneel met een schakelaar per module |
-| `background.js` | Opent het zijpaneel bij een klik op het icoon |
+| `background.js` | Opent het zijpaneel; controleert elk uur op updates |
+| `github.js` | Praten met GitHub: versie controleren (gedeeld door achtergrond en zijpaneel) |
+| `bijwerken.js` | Bijwerken in het zijpaneel: bestanden ophalen en in de extensiemap schrijven |
 | `modules/` | De modules zelf; `instellingen.js` (knop Extensie in het menu) staat altijd aan |
 | `tools/test.js` | Test tegen een nagebootste Simulise |
 
@@ -51,7 +73,8 @@ Modules gebruiken dat via `Ext.gql(naam, query, variabelen)`.
 2. Zet een regel in `MODULES` en een standaardwaarde in `STANDAARD` (`modules.js`).
 3. Zet het bestand in `manifest.json` bij `content_scripts`, vóór `start.js`.
 
-Het zijpaneel toont de schakelaar dan vanzelf.
+Het zijpaneel toont de schakelaar dan vanzelf. Verhoog het versienummer in `manifest.json`, anders ziet
+"Nu bijwerken" de wijziging niet (Geforceerd bijwerken wel).
 
 ## Testen
 ```

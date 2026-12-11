@@ -1,0 +1,23 @@
+# Simulise RV: projectcontext
+
+Eigen Chrome-extensie (Manifest V3) voor Simulise (`https://*.simulise.com/*`), het e-portfolio van het
+Mediacollege. Opzet geïnspireerd op mark-jg/simulise-docent (zonder licentie, dus geen code daaruit kopiëren;
+de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van die repo is wel bruikbaar).
+
+## Opbouw
+- `modules.js` (MODULES + STANDAARD), `kern.js` (`Ext`: register, klaar, eigenVak, volg, gql), `start.js`
+- `brug.js` (world MAIN): GraphQL met de sessie van de app, via postMessage `ext-gql` / `ext-gql-antwoord`
+- `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
+  niet in MODULES, dus altijd aan)
+- `paneel.html/.js`: zijpaneel (ook options_page); `bijwerken.js` + `github.js`: bijwerken vanaf deze privérepo
+  met een fine-grained token (chrome.storage.local `ghToken`, tak `ghTak`), map-handle in IndexedDB `simulise-rv`
+- `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub
+
+## Regels
+- **Elke wijziging die naar main gaat: versie in manifest.json ophogen**, anders ziet "Nu bijwerken" hem niet.
+- Voor elke push: `node tools/test.js` (in deze cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).
+- Nederlands in UI-teksten en commentaar.
+- Geen persoonsgegevens van studenten in code, commits, logs of opslag. Gebruikersnamen staan in URL's (`/@naam/...`).
+- Niets naar externe servers behalve GitHub (alleen de eigen bestanden ophalen).
+- Selecteer nooit op `data-v-xxxx` van Vue; eigen UI in een shadow root of met eigen classes (`ext-`).
+- Alleen GraphQL-vragen die de app van Simulise zelf ook stelt; geen mutaties zonder overleg.

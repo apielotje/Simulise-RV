@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Simulise RV",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Eigen hulpmiddelen voor Simulise. Draait lokaal in je browser.",
   "permissions": [
     "storage",
-    "sidePanel"
+    "sidePanel",
+    "alarms"
   ],
   "action": {
     "default_title": "Simulise RV"
@@ -45,5 +46,8 @@
       "world": "MAIN"
     }
   ],
-  "options_page": "paneel.html"
+  "options_page": "paneel.html",
+  "host_permissions": [
+    "https://api.github.com/*"
+  ]
 }

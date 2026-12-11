@@ -6,15 +6,60 @@
   <style>
     body { font: 14px system-ui, sans-serif; margin: 16px auto; padding: 0 16px; max-width: 520px; color: #1e2328; }
     h1 { font-size: 17px; margin: 0 0 12px; }
-    label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #e3e6ea; cursor: pointer; }
-    label input { margin-top: 3px; }
+    h2 { font-size: 15px; margin: 24px 0 8px; }
+    #lijst label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #e3e6ea; cursor: pointer; }
+    #lijst label input { margin-top: 3px; }
     small { display: block; color: #5b6470; }
+    p { margin: 6px 0; }
+    button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #d4d9df; background: #fff; cursor: pointer; }
+    button:hover { border-color: #0e8a74; }
+    button.opvallend { background: #0e8a74; border-color: #0e8a74; color: #fff; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #bw-melding { min-height: 1.4em; color: #0b6f5e; }
+    #bw-melding.fout { color: #c93c3c; }
+    details { margin-top: 12px; border-top: 1px solid #e3e6ea; padding-top: 8px; }
+    summary { cursor: pointer; color: #5b6470; }
+    input[type=password], input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid #d4d9df; border-radius: 6px; }
+    .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
 <body>
   <h1>Simulise RV</h1>
   <div id="lijst"></div>
+
+  <section id="bijwerken">
+    <h2>Bijwerken</h2>
+    <p id="bw-status"></p>
+    <div class="rij"><button id="bw-nu">Nu bijwerken</button><button id="bw-controleer">Controleren</button></div>
+    <p id="bw-melding" role="status"></p>
+    <details id="bw-instellen">
+      <summary>Instellen</summary>
+      <p><b>1. GitHub-token</b> <span id="bw-token-status"></span></p>
+      <small>Maak op GitHub een fine-grained token: Settings &gt; Developer settings &gt; Fine-grained tokens &gt; Generate new token.
+        Kies bij Repository access alleen Simulise-RV en zet bij Permissions alleen Contents op Read-only.
+        Het token blijft op deze computer.</small>
+      <input type="password" id="bw-token" placeholder="github_pat_…" autocomplete="off">
+      <button id="bw-token-opslaan">Token opslaan</button>
+      <p><b>2. Extensiemap</b></p>
+      <small>De map met manifest.json die je in chrome://extensions hebt geladen.</small>
+      <p id="bw-map"></p>
+      <div class="rij"><button id="bw-kies">Extensiemap kiezen</button><button id="bw-vergeet">Vergeten</button></div>
+    </details>
+    <details id="bw-dev">
+      <summary>Ontwikkelaar</summary>
+      <p><button id="bw-forceer">Geforceerd bijwerken</button></p>
+      <small>Haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer, en herlaadt de extensie.</small>
+      <p><b>Tak</b></p>
+      <small>Leeg laten voor main. Vul een andere tak in om die uit te proberen (geldt ook voor de controle op updates).</small>
+      <input type="text" id="bw-tak" autocomplete="off" spellcheck="false">
+      <button id="bw-tak-opslaan">Tak opslaan</button>
+      <p id="bw-laatst"></p>
+    </details>
+  </section>
+
   <script src="modules.js"></script>
+  <script src="github.js"></script>
   <script src="paneel.js"></script>
+  <script src="bijwerken.js"></script>
 </body>
 </html>

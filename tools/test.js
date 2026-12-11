@@ -2,6 +2,7 @@
 // Gebruik: node tools/test.js   (vereist Playwright met Chromium: npm i -D playwright && npx playwright install chromium)
 const { chromium } = require('playwright');
 const path = require('path');
+const crypto = require('crypto');
 
 const ext = path.resolve(__dirname, '..');
 
@@ -33,6 +34,30 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
       ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
+  });
+
+  // Nagebootste GitHub (privérepo: alleen met het juiste token). Twee takken: main (9.9.9) en proef (0.0.1).
+  const gitHash = (t) => crypto.createHash('sha1').update(`blob ${Buffer.byteLength(t)}\0${t}`).digest('hex');
+  const TAKKEN = {
+    main: { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '9.9.9' }), 'modules/nieuw.js': '// nieuw', 'README.md': 'zelfde' },
+    proef: { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.0.1' }), 'proef.js': '// proef', 'README.md': 'zelfde' },
+  };
+  const BLOBS = {};
+  for (const bestanden of Object.values(TAKKEN)) for (const t of Object.values(bestanden)) BLOBS[gitHash(t)] = t;
+  const ghVragen = [];
+  await ctx.route('https://api.github.com/**', (r) => {
+    const u = new URL(r.request().url());
+    const pad = u.pathname.replace('/repos/apielotje/Simulise-RV', '');
+    ghVragen.push(pad);
+    if (r.request().headers().authorization !== 'Bearer testtoken') return r.fulfill({ status: 401, body: '{}' });
+    const tekst = (t) => r.fulfill({ contentType: 'text/plain', body: t });
+    let m;
+    if (pad === '/contents/manifest.json') return tekst(TAKKEN[u.searchParams.get('ref')]['manifest.json']);
+    if ((m = pad.match(/^\/commits\/(.+)$/))) return tekst(`sha-${m[1]}`);
+    if ((m = pad.match(/^\/git\/trees\/sha-(.+)$/))) return r.fulfill({ contentType: 'application/json',
+      body: JSON.stringify({ truncated: false, tree: Object.entries(TAKKEN[m[1]]).map(([path, t]) => ({ path, type: 'blob', sha: gitHash(t) })) }) });
+    if ((m = pad.match(/^\/git\/blobs\/(.+)$/))) return tekst(BLOBS[m[1]]);
+    return r.fulfill({ status: 404, body: '{}' });
   });
 
   let fouten = 0;
@@ -93,6 +118,73 @@ const PAGINA = `<!DOCTYPE html><html><head></head><body>
   await vakken.nth(1).check();
   await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
   check((await page.locator('#ext-wachtteller').count()) === 1, 'aanzetten in het zijpaneel zet de wachtteller terug');
+
+  // ---------- Bijwerken vanaf GitHub ----------
+  const pn = await ctx.newPage();
+  pn.on('pageerror', (e) => check(false, `scriptfout in het paneel: ${e.message}`));
+  await pn.goto(`chrome-extension://${id}/paneel.html`);
+  const tekstVan = (sel) => pn.locator(sel).textContent();
+  const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
+  check(await wachtOp('#bw-status', 'Stel eerst een GitHub-token in'), 'zonder token: vraagt om een token');
+
+  await pn.fill('#bw-token', 'fout');
+  await pn.click('#bw-token-opslaan');
+  check(await wachtOp('#bw-status', 'weigert het token'), 'verkeerd token: duidelijke melding');
+
+  await pn.fill('#bw-token', 'testtoken');
+  await pn.click('#bw-token-opslaan');
+  check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'goed token: nieuwe versie gevonden');
+  check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
+  check((await tekstVan('#bw-nu')) === 'Nu bijwerken naar 9.9.9', 'knop noemt de nieuwe versie');
+
+  await pn.click('#bw-nu');
+  check(await wachtOp('#bw-melding', 'Kies eerst de extensiemap'), 'zonder map: vraagt om de map');
+
+  // Een "extensiemap" in de opslag van de browser (OPFS), met hetzelfde soort handle als het kiesvenster geeft.
+  const maakMap = (naam, bestanden) => pn.evaluate(async ([naam, bestanden]) => {
+    const wortel = await navigator.storage.getDirectory();
+    await wortel.removeEntry(naam, { recursive: true }).catch(() => {});
+    const d = await wortel.getDirectoryHandle(naam, { create: true });
+    for (const [pad, t] of Object.entries(bestanden)) { const w = await (await d.getFileHandle(pad, { create: true })).createWritable(); await w.write(t); await w.close(); }
+    document.documentElement.dataset.herladen = '';
+    Bijwerken.herlaad = () => { document.documentElement.dataset.herladen = 'ja'; };
+    await Bijwerken.zetMap(d);
+  }, [naam, bestanden]);
+  const leesMap = (naam, pad) => pn.evaluate(async ([naam, pad]) => {
+    let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(naam);
+    const delen = pad.split('/'); const f = delen.pop();
+    for (const x of delen) d = await d.getDirectoryHandle(x);
+    return (await (await d.getFileHandle(f)).getFile()).text();
+  }, [naam, pad]).catch(() => null);
+  const herladen = () => pn.waitForFunction(() => document.documentElement.dataset.herladen === 'ja', null, { timeout: 8000 }).then(() => true, () => false);
+
+  await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.2.0' }), 'README.md': 'zelfde' });
+  ghVragen.length = 0;
+  await pn.click('#bw-nu');
+  check(await herladen(), 'bijwerken eindigt met herladen van de extensie');
+  check(JSON.parse(await leesMap('ext', 'manifest.json')).version === '9.9.9', 'manifest.json bijgewerkt naar 9.9.9');
+  check((await leesMap('ext', 'modules/nieuw.js')) === '// nieuw', 'nieuw bestand in een submap geschreven');
+  check(!ghVragen.includes(`/git/blobs/${gitHash('zelfde')}`), 'ongewijzigd bestand niet opnieuw gedownload');
+
+  // Andere tak, met een lager versienummer: gewoon bijwerken doet niets, geforceerd wel.
+  await pn.locator('#bw-dev').evaluate((d) => { d.open = true; });
+  await pn.fill('#bw-tak', 'proef');
+  await pn.click('#bw-tak-opslaan');
+  check(await wachtOp('#bw-melding', 'Tak proef gevonden, versie 0.0.1'), 'andere tak kiezen');
+  await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.2.0' }), 'README.md': 'zelfde' });
+  await pn.click('#bw-nu');
+  check(await wachtOp('#bw-melding', 'Je hebt al de nieuwste versie'), 'Nu bijwerken zonder hoger versienummer: niets gedaan');
+  check((await leesMap('ext', 'proef.js')) === null, 'en niets geschreven');
+  await pn.click('#bw-forceer');
+  check(await herladen(), 'geforceerd bijwerken herlaadt de extensie');
+  check((await leesMap('ext', 'proef.js')) === '// proef', 'geforceerd bijwerken haalt de bestanden van de tak op');
+  check(await wachtOp('#bw-laatst', 'proef sha-pro'), 'paneel toont tak en commit van de laatste update');
+
+  // Verkeerde map: niets schrijven.
+  await maakMap('ander', { 'manifest.json': JSON.stringify({ name: 'Iets anders', version: '1.0.0' }) });
+  await pn.click('#bw-forceer');
+  check(await wachtOp('#bw-melding', 'andere extensie'), 'verkeerde map: geweigerd');
+  check((await leesMap('ander', 'proef.js')) === null, 'en niets geschreven in die map');
 
   await ctx.close();
   console.log(fouten ? `\n${fouten} fout(en)` : '\nAlles goed');
