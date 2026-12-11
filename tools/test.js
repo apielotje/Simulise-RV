@@ -25,10 +25,18 @@ const STARTPAGINA = `<!DOCTYPE html><html><head></head><body>
   <aside id="nav"><section class="vbox"><ul class="nav nav-main">
     <li data-page="dashboard" class="active"><a href="/"><i class="fa fa-fw fa-home"></i><span>Start</span></a></li>
   </ul></section></aside>
-  <section id="content"><div class="wrapper"><div class="grid" style="position:relative;height:300px">
+  <section id="content"><header class="header"><div class="header-title"><i class="fal fa-home"></i> Start</div>
+    <div class="btn-group"><button type="button" class="btn btn-info dropdown-toggle"><span>Aanpassen</span> <i class="fas fa-caret-down"></i></button></div></header>
+  <div class="wrapper"><div class="grid" style="position:relative;height:300px">
     <div class="s-card" style="position:absolute;left:0;top:0">Tegel 1</div><div class="s-card" style="position:absolute;left:300px;top:0">Tegel 2</div>
   </div></div></section>
   <script>
+    // Menu Aanpassen zoals bij Simulise: bestaat alleen zolang het open is (Vue v-if)
+    document.querySelector('.dropdown-toggle').addEventListener('click', () => {
+      const g = document.querySelector('.btn-group'), ul = g.querySelector('ul');
+      if (ul) ul.remove();
+      else g.insertAdjacentHTML('beforeend', '<ul class="dropdown-menu m-t-sm" role="menu"><li><a><i class="fad fa-fw fa-eye"></i> Groepen</a></li></ul>');
+    });
     fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) });
@@ -258,6 +266,25 @@ const GROEPEN = [
   await sw.evaluate(() => chrome.storage.sync.set({ klassen: true }));
   await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
   check((await balk.locator('a').count()) === 5, 'en komt terug als hij weer aan gaat');
+  // Optie Klassen in het menu Aanpassen
+  const itemK = start.locator('ul.dropdown-menu li.ext-menu-klassen');
+  check((await itemK.count()) === 0, 'menu Aanpassen dicht: geen eigen item');
+  await start.click('.dropdown-toggle');
+  await itemK.waitFor({ timeout: 3000 }).catch(() => {});
+  check((await itemK.textContent()).trim() === 'Klassen' && await itemK.locator('i.fa-eye').count() === 1, 'menu Aanpassen open: item Klassen met open oog (standaard aan)');
+  await itemK.locator('a').click();
+  await start.waitForTimeout(300);
+  check((await balk.count()) === 0 && await itemK.locator('i.fa-eye-slash').count() === 1 && await start.locator('ul.dropdown-menu').count() === 1,
+    'klik op Klassen: balk weg, oog doorgestreept, menu blijft open');
+  check((await sw.evaluate(() => chrome.storage.sync.get('klassen'))).klassen === false, 'zelfde instelling als het zijpaneel');
+  await start.click('.dropdown-toggle');
+  await start.click('.dropdown-toggle');
+  await itemK.waitFor({ timeout: 3000 }).catch(() => {});
+  check(await itemK.locator('i.fa-eye-slash').count() === 1, 'menu opnieuw open: item staat er weer, nog steeds uit');
+  await itemK.locator('a').click();
+  await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check((await balk.locator('a').count()) === 5 && await itemK.locator('i.fa-eye').count() === 1, 'nog een klik: balk terug, open oog');
+  await start.click('.dropdown-toggle');
   // Startpagina zonder actief menu-item Start, wel met de tegel Beoordelen: ook herkennen
   await start.evaluate(() => {
     document.querySelector('li[data-page="dashboard"]').classList.remove('active');

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Simulise RV",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Eigen hulpmiddelen voor Simulise. Draait lokaal in je browser.",
   "permissions": [
     "storage",
@@ -36,6 +36,7 @@
         "modules/inklappen.js",
         "modules/filterbalk.js",
         "modules/instellingen.js",
+        "modules/startmenu.js",
         "start.js"
       ],
       "run_at": "document_start"

@@ -13,6 +13,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
   actief en er staat een tegel met /assignments/assigned; de balk komt voor `div.p-0` (het tegelblok) en verschijnt pas
   na het ophalen van de klassen.
+- `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in
+  het menu Aanpassen op Start; zet chrome.storage.sync `klassen` om, net als het zijpaneel. Dat menu (ul.dropdown-menu
+  naast button "Aanpassen") bestaat alleen zolang het open is; Ext.volg (50 ms) zet het item erin.
 - `klassenlijst.js` (`ExtKlassen`): KLASSEN, id's op naam, klassenCache; gedeeld door klassen en filterbalk.
 - `modules/filterbalk.js`: verbergt de filterbalk van Simulise (`.row:has(.selectize-eloGroupAssignments)`) en zet
   er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per module van de RV-meetmomenten.
