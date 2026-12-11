@@ -45,8 +45,11 @@ Ext.register({
     this.open = new Map();      // id -> { t, p } voor cellen die nog niet af zijn, alleen in het geheugen
     Ext.root.setAttribute('data-ext-leerlijnen', '');
     this.over = (e) => {
-      let td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"]), .review-group-panel .groups-table > .item');
-      if (td?.matches('.item') && !td.querySelector('.user-status')) td = null;
+      // In de lijst op het bekijkscherm: leerlijnen alleen bij het gekleurde statusvakje, bij de naam de volledige naam.
+      const kaart = e.target.closest?.('.review-group-panel .groups-table > .item .usercard');
+      if (kaart) { if (kaart !== this.huidig) this.toonNaam(kaart); return; }
+      let td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"]), .review-group-panel .groups-table > .item .user-status');
+      if (td?.matches('.user-status')) td = td.closest('.item');
       if (td && td !== this.huidig) this.toon(Ext, td, !this.af(td));
       else if (!td && this.huidig && !e.target.closest?.('#ext-leerlijnen')) this.verberg();
     };
@@ -203,7 +206,8 @@ Ext.register({
       .s0 .stip { background: #d0463b; } .s1 .stip { background: #3c9a5f; } .s2 .stip { background: #1f6b3d; }
       .niveau { color: #6b7280; white-space: nowrap; }
       .stil { color: #6b7280; }
-      .oud .stip { opacity: .35; }`);
+      .oud .stip { opacity: .35; }
+      .kaart.naam { min-width: 0; font-weight: 600; padding: 5px 10px; }`);
     return this._vak;
   },
 
@@ -238,6 +242,23 @@ Ext.register({
         + `<span>${esc(r.naam)}${r.fase != null ? ` <span class="niveau">· fase ${esc(r.fase)}</span>` : ''}</span>`
         + `<span class="niveau">${esc(r.niveau)}</span></div>`).join('')
       + '</div>');
+  },
+
+  /* Volledige naam bij de (ingekorte) naam in de lijst op het bekijkscherm. */
+  toonNaam(kaart) {
+    this.huidig = kaart;
+    const naam = (kaart.querySelector('.user-name')?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!naam) return this.verberg();
+    const { host, shadow } = this.vak();
+    shadow.querySelector('.kaart')?.remove();
+    const div = document.createElement('div');
+    div.className = 'kaart naam';
+    div.textContent = naam;
+    shadow.append(div);
+    host.style.display = '';
+    const r = kaart.getBoundingClientRect();
+    host.style.left = `${Math.round(r.right + 8)}px`;
+    host.style.top = `${Math.round(r.top)}px`;
   },
 
   /* Toast onderin met de voortgang van het ophalen; verdwijnt even nadat alles binnen is. */

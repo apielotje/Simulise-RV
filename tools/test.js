@@ -443,7 +443,10 @@ const GROEPEN = [
   const bkKleur = await bk.evaluate(() => ({ ll: ['li-vol', 'li-weinig', 'li-open'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')),
     bg: getComputedStyle(document.querySelector('#li-weinig .user-status')).backgroundColor }));
   check(JSON.stringify(bkKleur.ll) === '["vol","weinig",null]' && bkKleur.bg === 'rgb(246, 201, 196)', `leerlijnen: lijst op het bekijkscherm gekleurd (${JSON.stringify(bkKleur)})`);
-  await bk.hover('#li-open');
+  await bk.hover('#li-nu .usercard');
+  await bk.waitForTimeout(200);
+  check(await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.textContent) === 'Anna van Dijk', 'leerlijnen: volledige naam bij aanwijzen van de naam');
+  await bk.hover('#li-open .user-status');
   await bk.waitForTimeout(300);
   const bkKaart = await bk.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/1 van 3 leerlijnen al beoordeeld/.test(bkKaart), `leerlijnen: venstertje in de lijst op het bekijkscherm (${JSON.stringify(bkKaart)})`);
