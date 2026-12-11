@@ -102,7 +102,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
     <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
-    <div class="assignment-details"><h1>Meetmoment</h1></div></div></div>
+    <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1></div></div></div>
     <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div style="height:300px"></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
@@ -450,6 +450,11 @@ const GROEPEN = [
     status: getComputedStyle(e.querySelector('.user-status')).backgroundColor, ll: e.getAttribute('data-ext-ll'), hoog: Math.round(e.getBoundingClientRect().height) }; });
   check(nu.kaart === 'rgb(47, 111, 222)' && nu.naam === 'rgb(255, 255, 255)' && nu.ll === 'deels' && nu.status === 'rgb(251, 224, 191)' && nu.hoog === 26, `compact: huidige student blauw met witte naam, status in leerlijnkleur, rij 26px (${JSON.stringify(nu)})`);
   check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'); return e.getAttribute('data-ext-kort') === 'Anna D.' && getComputedStyle(e, '::before').content === '"Anna D."'; }), 'compact: korte naam in de lijst (voornaam + letter)');
+  await bk.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.querySelector('.kaart'), null, { timeout: 5000 }).catch(() => {});
+  const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
+    soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
+  check(kopKaart?.tekst === '2 van 3 leerlijnen gehaald' && kopKaart.pct === '67%' && kopKaart.soorten.join() === 'goed,goed,mis', `leerlijnen: scorekaart in de kop met percentage en per leerlijn (${JSON.stringify(kopKaart)})`);
+  if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);

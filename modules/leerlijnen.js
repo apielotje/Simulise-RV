@@ -84,6 +84,7 @@ Ext.register({
 
   /* Zet de kleur op alle afgeronde cellen; vraagt op wat nog niet bekend is. Verandert alleen wat afwijkt. */
   pas(Ext) {
+    this.kop(Ext);
     for (const td of this.afgerond()) {
       const k = this.sleutel(td);
       if (!k) continue;
@@ -275,7 +276,68 @@ Ext.register({
     if (this._vak) this._vak.host.style.display = 'none';
   },
 
+  /* Scorekaart in de kop van het bekijk- en beoordeelscherm (.width-filling-header .assignment-details): de student van
+   * deze pagina, met een ring met het percentage en per leerlijn een blokje (gehaald groen, niet gehaald rood, nog niet
+   * beoordeeld grijs). Afgerond (vinkje bij de huidige student in de lijst): uit de opslag; anders vers. */
+  async kop(Ext) {
+    const m = location.pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\/(view|review)/);
+    const plek = document.querySelector('.width-filling-header .assignment-details');
+    if (!m || !plek) return;
+    const k = { user: decodeURIComponent(m[1]), id: m[2] };
+    const nu = document.querySelector('.review-group-panel .groups-table > .item.selected');
+    const open = nu ? !nu.querySelector('.user-status .fa-check') : false;
+    let host = plek.querySelector(':scope > #ext-ll-kop');
+    if (host && host.dataset.id === k.id && host.dataset.open === String(open)) return;
+    if (this._kopBezig === k.id + open) return;
+    this._kopBezig = k.id + open;
+    const u = await (open ? this.haalOpen(Ext, k) : this.haal(Ext, k));
+    this._kopBezig = null;
+    if (!this.aan || !location.pathname.includes(k.id)) return;
+    host = plek.querySelector(':scope > #ext-ll-kop');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'ext-ll-kop';
+      host.attachShadow({ mode: 'open' });
+      plek.append(host);
+    }
+    host.dataset.id = k.id;
+    host.dataset.open = String(open);
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    let html;
+    if (!u) html = '<div class="kaart"><span class="leeg">Geen leerlijnen bij deze opdracht</span></div>';
+    else {
+      const telt = u.open ? u.beoordeeld : u.gehaald;
+      const pct = Math.round((telt / u.totaal) * 100);
+      const kleur = u.open ? '#2f6fde' : pct === 100 ? '#3c9a5f' : pct >= 50 ? '#e8891c' : '#d0463b';
+      html = `<div class="kaart"><div class="ring" style="--p:${pct};--k:${kleur}"><b>${pct}%</b></div>`
+        + `<div class="rechts"><div class="titel">${telt} van ${u.totaal} leerlijnen ${u.open ? 'al beoordeeld' : 'gehaald'}</div><div class="lijnen">`
+        + u.regels.map((g) => {
+          const soort = g.score < 0 || g.oud ? 'grijs' : g.gehaald ? (g.score >= 2 ? 'top' : 'goed') : 'mis';
+          const teken = soort === 'grijs' ? '–' : g.gehaald ? '✓' : '✗';
+          return `<span class="lijn ${soort}" title="${esc(g.niveau)}"><i>${teken}</i>${esc(g.naam)}<small>${esc(g.niveau)}</small></span>`;
+        }).join('') + '</div></div></div>';
+    }
+    host.shadowRoot.innerHTML = `<style>
+      :host { all: initial; display: block; margin-top: 10px; }
+      .kaart { display: flex; align-items: center; gap: 14px; font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: rgba(255,255,255,.94); color: #2e3341; border-radius: 10px; padding: 8px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.18); width: max-content; max-width: 100%; }
+      .ring { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--k) calc(var(--p) * 1%), #e5e7eb 0); }
+      .ring b { font-size: 15px; color: var(--k); }
+      .titel { font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+      .lijnen { display: flex; flex-wrap: wrap; gap: 5px; }
+      .lijn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 12px; font-weight: 600; }
+      .lijn i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10px; }
+      .lijn small { font-weight: 400; opacity: .75; }
+      .goed { background: #dff0d8; color: #1f6b3d; } .goed i { background: #3c9a5f; }
+      .top { background: #c9e9d3; color: #145a30; } .top i { background: #1f6b3d; }
+      .mis { background: #f8d7d3; color: #a2312a; } .mis i { background: #d0463b; }
+      .grijs { background: #eceef2; color: #555b66; } .grijs i { background: #9aa1ad; }
+      .leeg { color: #6b7280; }</style>${html}`;
+  },
+
   destroy(Ext) {
+    document.getElementById('ext-ll-kop')?.remove();
     this.aan = false;
     this._stop?.();
     clearTimeout(this._bewaar);

@@ -109,3 +109,5 @@ html[data-ext-compact] .review-group-panel.expanded > * { width: auto !important
 html[data-ext-compact] .review-group-panel.expanded .groups-table { width: max-content !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { width: 100% !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }
+/* Het rondje met fa-indent onder de lijst (lijst in- of uitklappen) is niet nodig: de lijst is al smal. */
+html[data-ext-compact] .review-group-panel > .circle-button { display: none !important; }
