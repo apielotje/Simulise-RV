@@ -147,6 +147,7 @@ const GROEPEN = [
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'], var: j.variables });
     const data = j.operationName === 'extWachtteller' ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
       : j.operationName === 'extLeerlijnen' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, ...LEERLIJNEN[j.variables.assignmentAssigned] } }
+      : j.operationName === 'extDeadline' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, endDate: '2026-10-05T15:45:00+02:00', isLate: true } }
       : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
@@ -456,6 +457,9 @@ const GROEPEN = [
   check(kopKaart?.tekst === '2 van 3 leerlijnen gehaald' && kopKaart.pct === '67%' && kopKaart.soorten.join() === 'goed,goed,mis', `leerlijnen: scorekaart in de kop met percentage en per leerlijn (${JSON.stringify(kopKaart)})`);
   check(await bk.evaluate(() => { const k = document.getElementById('ext-ll-kop').getBoundingClientRect(), t = document.querySelector('.assignment-details h1').getBoundingClientRect(); return t.left - k.right >= 56; }), 'leerlijnen: scorekaart links, titel rechts, met ruimte ertussen');
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('meer-inst')).display === 'none'), 'compact: knop Meer instellingen bekijken weg');
+  await bk.waitForFunction(() => document.getElementById('ext-deadline'), null, { timeout: 5000 }).catch(() => {});
+  const dl = await bk.evaluate(() => document.getElementById('ext-deadline')?.textContent);
+  check(/^Deadline 5-10-2026 \d\d:45te laat$/.test(dl || ''), `leerlijnen: deadline in de kop, met te laat (${dl})`);
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));

@@ -85,6 +85,7 @@ Ext.register({
   /* Zet de kleur op alle afgeronde cellen; vraagt op wat nog niet bekend is. Verandert alleen wat afwijkt. */
   pas(Ext) {
     this.kop(Ext);
+    this.deadline(Ext);
     for (const td of this.afgerond()) {
       const k = this.sleutel(td);
       if (!k) continue;
@@ -276,6 +277,40 @@ Ext.register({
     if (this._vak) this._vak.host.style.display = 'none';
   },
 
+  /* Deadline als pilletje bij de labels in de kop van het bekijk- en beoordeelscherm (op de plek van "Meer instellingen
+   * bekijken", dat compact verbergt), met "te laat" als de student te laat inleverde. Velden uit assignedAssignmentFields
+   * van de app (endDate, isLate); per id één keer gevraagd, alleen in het geheugen. */
+  async deadline(Ext) {
+    const m = location.pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\/(view|review)/);
+    const rij = document.querySelector('.width-filling-header .assignment-details > .d-flex');
+    if (!m || !rij) return;
+    const id = m[2];
+    const oud = rij.querySelector(':scope > #ext-deadline');
+    if (oud && oud.dataset.id === id) return;
+    this.deadlines ||= new Map();
+    if (!this.deadlines.has(id)) {
+      this.deadlines.set(id, Ext.gql('extDeadline', `query extDeadline($user: String!, $assignmentAssigned: ID!) {
+        assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id endDate isLate } }`,
+      { user: decodeURIComponent(m[1]), assignmentAssigned: id }).then((x) => x.data?.assignmentAssigned || null));
+    }
+    const d = await this.deadlines.get(id);
+    if (!d) { this.deadlines.delete(id); return; }
+    if (!this.aan || !location.pathname.includes(id) || rij.querySelector(':scope > #ext-deadline')?.dataset.id === id) return;
+    rij.querySelector(':scope > #ext-deadline')?.remove();
+    const pil = document.createElement('span');
+    pil.id = 'ext-deadline';
+    pil.dataset.id = id;
+    const t = d.endDate ? new Date(d.endDate) : null;
+    const twee = (n) => String(n).padStart(2, '0');
+    pil.textContent = t && !isNaN(t) ? `Deadline ${t.getDate()}-${t.getMonth() + 1}-${t.getFullYear()} ${twee(t.getHours())}:${twee(t.getMinutes())}` : 'Geen deadline';
+    if (d.isLate) {
+      const laat = document.createElement('b');
+      laat.textContent = 'te laat';
+      pil.append(laat);
+    }
+    rij.append(pil);
+  },
+
   /* Scorekaart in de kop van het bekijk- en beoordeelscherm (.width-filling-header .assignment-details): de student van
    * deze pagina, met een ring met het percentage en per leerlijn een blokje (gehaald groen, niet gehaald rood, nog niet
    * beoordeeld grijs). Afgerond (vinkje bij de huidige student in de lijst): uit de opslag; anders vers. */
@@ -339,6 +374,8 @@ Ext.register({
 
   destroy(Ext) {
     document.getElementById('ext-ll-kop')?.remove();
+    document.getElementById('ext-deadline')?.remove();
+    this.deadlines = new Map();
     this.aan = false;
     this._stop?.();
     clearTimeout(this._bewaar);
