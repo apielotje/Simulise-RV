@@ -45,8 +45,8 @@ Ext.register({
     this.open = new Map();      // id -> { t, p } voor cellen die nog niet af zijn, alleen in het geheugen
     Ext.root.setAttribute('data-ext-leerlijnen', '');
     this.over = (e) => {
-      let td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"]), .review-group-panel .groups-table > a.item');
-      if (td?.matches('a.item') && !td.querySelector('.user-status')) td = null;
+      let td = e.target.closest?.('table.table-group-assignments-overview td[data-status]:not([data-status="NOT_STARTED"]), .review-group-panel .groups-table > .item');
+      if (td?.matches('.item') && !td.querySelector('.user-status')) td = null;
       if (td && td !== this.huidig) this.toon(Ext, td, !this.af(td));
       else if (!td && this.huidig && !e.target.closest?.('#ext-leerlijnen')) this.verberg();
     };
@@ -68,15 +68,17 @@ Ext.register({
 
   /* Alle afgeronde cellen of rijen op deze pagina. */
   afgerond() {
-    return [...document.querySelectorAll('table.table-group-assignments-overview td[data-status="FINISHED"], .review-group-panel .groups-table > a.item')]
+    return [...document.querySelectorAll('table.table-group-assignments-overview td[data-status="FINISHED"], .review-group-panel .groups-table > .item')]
       .filter((el) => this.af(el));
   },
 
   /* Gebruiker en id uit de link in de cel: /@gebruiker/assignment/<id>/view of /review. */
   sleutel(td) {
     const a = td.matches('a[href]') ? td : td.querySelector('a[href]');
-    if (!a) return null;
-    const m = new URL(a.href, location.href).pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\//);
+    // de student die je nu bekijkt staat in de lijst zonder link: dan is het het adres van deze pagina
+    const adres = a ? a.href : td.matches('.item.selected') ? location.href : null;
+    if (!adres) return null;
+    const m = new URL(adres, location.href).pathname.match(/^\/(@[^/]+)\/assignment\/([^/]+)\//);
     return m ? { user: decodeURIComponent(m[1]), id: m[2] } : null;
   },
 
