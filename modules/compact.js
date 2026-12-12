@@ -117,7 +117,18 @@ Ext.register({
     else if (titel.firstElementChild !== knop) titel.prepend(knop);
   },
 
+  /* Simulise maakt de studentenlijst inline 100vh - 40px hoog, maar het scrollvak (#scrollable-page-wrapper) begint lager
+   * (bovenbalk + paginakop, met slank 78px). Dan steekt de lijst onder het scherm uit en scrolt de pagina terwijl er niets
+   * overloopt. Hier: de hoogte van het zichtbare scrollvak, via --ext-paneel-h op <html> (stijl.css). */
+  paneelHoogte() {
+    const v = document.getElementById('scrollable-page-wrapper');
+    const w = v && document.querySelector('.review-group-panel') ? `${v.clientHeight}px` : '';
+    if (Ext.root.style.getPropertyValue('--ext-paneel-h') !== w) {
+      if (w) Ext.root.style.setProperty('--ext-paneel-h', w); else Ext.root.style.removeProperty('--ext-paneel-h');
+    }
+  },
   namen() {
+    this.paneelHoogte();
     this.terug();
     // Feedback en beoordelen (Reflecties/rubric, Beoordeling) naast elkaar: data-ext-naast op hun blok; de CSS zet de
     // container op een raster van twee kolommen waarin de rest de hele breedte neemt. Alleen als beide er zijn.
@@ -152,6 +163,7 @@ Ext.register({
     document.querySelectorAll('[data-ext-web]').forEach((e) => { e.removeAttribute('data-ext-web'); for (let j = 1; j <= 4; j++) e.style.removeProperty(`--ext-k${j}`); });
     document.querySelectorAll('.ext-terug').forEach((e) => e.remove());
     document.querySelectorAll('.ext-terug-weg').forEach((e) => e.classList.remove('ext-terug-weg'));
+    Ext.root.style.removeProperty('--ext-paneel-h');
     Ext.root.removeAttribute('data-ext-compact');
   },
 });

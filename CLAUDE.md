@@ -92,7 +92,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
   In de studentenlijst op het bekijk- en beoordeelscherm volledige namen (niet afgekort) die met CSS op 100px worden
   afgekapt (...), statusvakje 28px breed (wens gebruiker). De lijst vult het paneel: geen padding of kop-/voetruimte
-  eromheen, en de lijst scrolt zelf binnen de hoogte (`.review-group-panel` is een flex-kolom). Het terug-knopje van
+  eromheen, en de lijst scrolt zelf binnen de hoogte (`.review-group-panel` is een flex-kolom). Hoogte van het paneel = zichtbare hoogte van `#scrollable-page-wrapper` (compact.js zet `--ext-paneel-h`;
+  Simulise zet inline 100vh - 40px, maar het scrollvak begint op 78px, dus het paneel stak 38px onder het scherm uit). Het terug-knopje van
   Simulise boven de lijst (`.review-group-panel > a` met `fa-angle-left`) is verborgen; compact.js zet een pijltje in
   een rondje (`.ext-terug`) voor de studentnaam in de paginakop, met dezelfde href (of de `_continue`-parameter).
   Deadline verlopen (`td[data-status=DEADLINE_PAST]`, class danger, rgb(242,222,222), grijs `i.fa-clock`) wit met rood

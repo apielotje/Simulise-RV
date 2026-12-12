@@ -217,7 +217,7 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .rounded-content-wrapper * { margin-top: 0 !important; margin-bottom: 4px !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] img.avatar, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .avatar { width: 22px !important; height: 22px !important; }
 /* Studentenlijst op het bekijk- en beoordeelscherm nooit hoger dan het venster; wat niet past scrolt. */
-html[data-ext-compact] .review-group-panel { max-height: 100vh !important; padding: 0 !important; display: flex !important;
+html[data-ext-compact] .review-group-panel { height: var(--ext-paneel-h, calc(100vh - 40px)) !important; max-height: var(--ext-paneel-h, 100vh) !important; padding: 0 !important; display: flex !important;
   flex-direction: column !important; overflow: hidden !important; }
 /* Ingeleverd werk slanker: kop "Ingevulde pagina" weg, opdrachttitels klein, voorvertoningstegel weg als het document al
  * open staat, minder marges. */
