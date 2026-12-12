@@ -46,10 +46,29 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Toast `#ext-leerlijnen-toast` onderin met "x van y" en een balkje zolang er gevraagd wordt (ook bij verversen).
 - `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
   in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.
+- `modules/rapport.js`: knop "Rapport" in het hoekvak (`thead th:first-child`) van de opdrachtentabel; opent een venster
+  (window.open + document.write, eigen CSS) met per student (kolom, naam uit de kop) een A4-pagina: simpele kop en één
+  tabel met links de leerlijnen en als kolommen de opdrachten waar bij iemand leerlijnen bekend zijn (kop kort: "M1 Finish",
+  volledige naam als title). Cel = niveau in kleur; nog niet afgerond = één cel over de kolom met de status. Zelfde rijen en
+  kolommen voor iedereen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met
+  `data-ext-gefilterd` tellen niet mee. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel
+  (geen balken, ringen of samenvattingen). Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
-- `modules/`: hulpknop, wachtteller, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
+  Ook het popupje bij een klik in het leerlijnenweb (`.education-aspect-review-modal`, 302px, popper met inline transform):
+  rondjes `.education-skill-phase-circle` (16px, wit) in volgorde Niet beoordeeld (fa-ban), Nog niet aangetoond, Op koers,
+  Boven verwachting (tooltips, niet in de DOM) worden altijd gekleurde bolletjes van 20px (geen tekst erin: wens gebruiker).
+  Gekozen = Simulise zet inline `background-color` = getShadeForScore(leerlijnkleur): 0 = #d4d4d4, 1 = leerlijnkleur,
+  2 = 40% donkerder (aanwijzen zet niets inline); bij Niet beoordeeld krijgt het rondje `.background-white` zonder icoon.
+  Gekozen: dubbele rand en vinkje, de rest vager. GO (opslaan, grijs tot er een niveau is) en Herkansing sluiten elkaar uit.
+  De rode prullenbak (`.modal-close-button`) roept closeAspect aan: sluit alleen (vraagt via sweetalert `.swal-overlay` bij
+  niet-opgeslagen feedback), wist niets; hier een grijs kruisje "Sluiten". compact.js sluit het popupje bij een klik erbuiten
+  die ook buiten begon, via die knop. Naam en kleur van de leerlijn staan niet in het popupje (web en labels zijn canvas, Vue zonder
+  devtools-koppeling). compact.js leest bij een klik in het web de kleur van het label het dichtst bij die hoek uit de
+  canvas-pixels (labels in de leerlijnkleur, bv. 7,181,151 en 211,117,255; grijze labels = niet bij de opdracht), anders
+  terugrekenen uit de inline tint van het gekozen rondje (darkenHex = -40 per kanaal); --ext-k1.. op het popupje. Een tooltip (.tooltip) komt tussen de rondjes: tel met :nth-child(n of ...).
+- `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
 - `paneel.html/.js`: zijpaneel (ook options_page). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())

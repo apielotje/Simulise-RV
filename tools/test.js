@@ -213,12 +213,7 @@ const GROEPEN = [
   page.on('pageerror', (e) => check(false, `scriptfout in de pagina: ${e.message}`));
   await page.goto('https://ma.simulise.com/');
 
-  // Wachtteller
-  const knop = page.locator('#ext-wachtteller').locator('a');
-  await knop.filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await knop.textContent()) === 'Nakijken: 7', `wachtteller toont het aantal (${await knop.textContent()})`);
-  const eigen = vragen.find((v) => v.naam === 'extWachtteller');
-  check(eigen?.csrf === 'nep', 'brug gebruikt de headers van de app');
+  check(!(await page.locator('#ext-wachtteller').count()), 'geen wachtteller meer');
 
   // Hulpknop
   check(!(await page.locator('a.support-button').isVisible()), 'hulpknop verborgen');
@@ -271,9 +266,8 @@ const GROEPEN = [
   await sw.evaluate(() => chrome.storage.sync.set({ slank: true }));
   await page.waitForTimeout(300);
 
-  await sw.evaluate(() => chrome.storage.sync.set({ wachtteller: false, hulpknopWeg: false }));
+  await sw.evaluate(() => chrome.storage.sync.set({ hulpknopWeg: false }));
   await page.waitForTimeout(300);
-  check((await page.locator('#ext-wachtteller').count()) === 0, 'wachtteller verdwijnt als hij uit gaat');
   check(await page.locator('a.support-button').isVisible(), 'hulpknop komt terug als de module uit gaat');
 
   // Zijpaneel
@@ -282,10 +276,10 @@ const GROEPEN = [
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
   check((await vakken.count()) === 9, 'zijpaneel toont een schakelaar per module');
-  check(!(await vakken.nth(1).isChecked()), 'zijpaneel toont de opgeslagen stand');
-  await vakken.nth(1).check();
-  await page.locator('#ext-wachtteller a').filter({ hasText: 'Nakijken: 7' }).waitFor({ timeout: 5000 }).catch(() => {});
-  check((await page.locator('#ext-wachtteller').count()) === 1, 'aanzetten in het zijpaneel zet de wachtteller terug');
+  check(!(await vakken.nth(0).isChecked()), 'zijpaneel toont de opgeslagen stand');
+  await vakken.nth(0).check();
+  await page.waitForTimeout(500);
+  check(!(await page.locator('a.support-button').isVisible()), 'aanzetten in het zijpaneel verbergt de hulpknop weer');
 
   // Knop Extensie als schakelaar, met het echte zijpaneel: de eerdere klik heeft het geopend en paneel.js heeft zich
   // bij de achtergrond gemeld. Een klik sluit het (paneel.js doet window.close()), de volgende opent het weer.
@@ -418,6 +412,7 @@ const GROEPEN = [
   await op.waitForTimeout(200);
   const llKaart = await op.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
   check(/2 van 3 leerlijnen gehaald/.test(llKaart) && /67%/.test(llKaart) && /3\. Ontwerpen[\s\S]*Nog niet aangetoond/.test(llKaart), `leerlijnen: venstertje bij aanwijzen met niveau per leerlijn (${JSON.stringify(llKaart)})`);
+  check(vragen.find((v) => v.naam === 'extLeerlijnen')?.csrf === 'nep', 'brug gebruikt de headers van de app');
   check(!(await op.evaluate(() => document.getElementById('cel-open').hasAttribute('data-ext-ll'))) && !vragen.some((v) => v.var?.assignmentAssigned === 'a4'), 'leerlijnen: te beoordelen cel niet gekleurd en niet vooraf gevraagd');
   await op.hover('#cel-open');
   await op.waitForTimeout(300);
@@ -471,6 +466,25 @@ const GROEPEN = [
   await bk.waitForTimeout(200);
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) !== 'none', 'compact: klik op Omschrijving klapt uit');
   check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right && a.width > 1.5 * b.width; }), 'compact: beoordelen breed, feedback smal ernaast');
+  await bk.evaluate((h) => document.querySelector('.fluid-container-max-width').insertAdjacentHTML('beforeend', h), '<div class="d-flex flex-column radius-10 border-1 education-aspect-review-modal" style="position:absolute;width:302px"><div class="d-flex align-items-center flex-row"><div class="flex-grow-1 d-flex align-items-center"><div class="education-skill-phase-circle cursor-pointer without-border"><i class="fas fa-ban"></i></div><div class="tooltip fade top in">Op koers</div><div id="niv-nog" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-op" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-boven" class="education-skill-phase-circle cursor-pointer" style="background-color: rgb(0, 141, 111);"></div></div><div class="cursor-pointer">GO</div><div class="cursor-pointer text-muted cursor-not-allowed"><i class="fas fa-repeat"></i></div><div id="niv-sluit" class="radius-top-right-10 cursor-pointer" onclick="this.closest(\'.education-aspect-review-modal\').remove()"><div class="modal-close-button"><i class="far fa-trash-alt"></i></div></div></div></div>');
+  await bk.waitForTimeout(400);
+  const niv = await bk.evaluate(() => { const s = (id) => getComputedStyle(document.getElementById(id));
+    return { nog: s('niv-nog').backgroundColor, op: s('niv-op').backgroundColor, opVaag: s('niv-op').opacity, boven: s('niv-boven').backgroundColor, rand: s('niv-boven').boxShadow, maat: document.getElementById('niv-op').offsetWidth }; });
+  check(niv.op === 'rgb(40, 181, 151)' && niv.nog === 'rgb(212, 212, 212)' && niv.opVaag === '0.45' && niv.boven === 'rgb(0, 141, 111)' && /rgb\(46, 51, 65\) 0px 0px 0px 4px/.test(niv.rand) && niv.maat === 20, `compact: niveaus in het beoordeelpopupje in de leerlijnkleur (teruggerekend), tooltip ertussen telt niet mee, gekozen met rand, de rest vager (${JSON.stringify(niv)})`);
+  check(await bk.evaluate(() => document.getElementById('niv-sluit').title === 'Sluiten' && getComputedStyle(document.querySelector('.modal-close-button'), '::after').content === '"\u2715"'), 'compact: prullenbak van het popupje is een kruisje met tooltip Sluiten');
+  const pb = await bk.locator('#niv-op').boundingBox();
+  await bk.mouse.move(pb.x + 5, pb.y + 5); await bk.mouse.down(); await bk.mouse.move(pb.x + 5, pb.y + 260); await bk.mouse.up();
+  check(await bk.locator('.education-aspect-review-modal').count() === 1, 'compact: slepen vanuit het popupje naar buiten sluit het niet');
+  await bk.mouse.click(pb.x + 5, pb.y + 260);
+  check(await bk.locator('.education-aspect-review-modal').count() === 0, 'compact: klik buiten het popupje sluit het (via de sluitknop van Simulise)');
+  // Kleur uit het web: paars label rechtsboven in een canvas, klik in dat vak, daarna opent het popupje (zonder keuze).
+  await bk.evaluate(() => { const c = document.createElement('canvas'); c.id = 'web'; c.width = 300; c.height = 200; c.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:200px;z-index:9';
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 300, 200); x.fillStyle = 'rgb(211, 117, 255)'; x.fillRect(200, 10, 40, 14); document.body.append(c); });
+  await bk.mouse.click(175, 80);
+  await bk.evaluate((h) => { document.getElementById('web').remove(); document.querySelector('.fluid-container-max-width').insertAdjacentHTML('beforeend', h.replace(' style="background-color: rgb(0, 141, 111);"', '')); }, '<div class="d-flex flex-column radius-10 border-1 education-aspect-review-modal" style="position:absolute;width:302px"><div class="d-flex align-items-center flex-row"><div class="flex-grow-1 d-flex align-items-center"><div class="education-skill-phase-circle cursor-pointer without-border"><i class="fas fa-ban"></i></div><div class="tooltip fade top in">Op koers</div><div id="niv-nog" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-op" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-boven" class="education-skill-phase-circle cursor-pointer" style="background-color: rgb(0, 141, 111);"></div></div><div class="cursor-pointer">GO</div><div class="cursor-pointer text-muted cursor-not-allowed"><i class="fas fa-repeat"></i></div><div id="niv-sluit" class="radius-top-right-10 cursor-pointer" onclick="this.closest(\'.education-aspect-review-modal\').remove()"><div class="modal-close-button"><i class="far fa-trash-alt"></i></div></div></div></div>');
+  await bk.waitForTimeout(400);
+  const paars = await bk.evaluate(() => getComputedStyle(document.getElementById('niv-op')).backgroundColor);
+  check(paars === 'rgb(211, 117, 255)', `compact: popupje neemt de leerlijnkleur van het label in het web over, ook zonder keuze (${paars})`);
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
@@ -479,6 +493,28 @@ const GROEPEN = [
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: true }));
 
   const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
+
+  // ---------- Rapport per student ----------
+  const knopR = op.locator('table.table-group-assignments-overview thead th:first-child .ext-rapport-knop');
+  await knopR.waitFor({ timeout: 5000 }).catch(() => {});
+  check(await knopR.count() === 1, 'rapport: knop in het hoekvak van de tabel');
+  const [rapport] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), knopR.click()]);
+  await rapport.waitForSelector('#balk select', { timeout: 15000 }).catch(() => {});
+  const rp = await rapport.evaluate(() => ({
+    paginas: document.querySelectorAll('.pagina').length,
+    namen: [...document.querySelectorAll('.pagina h1')].map((h) => h.textContent).join('|'),
+    secties: [...document.querySelector('.pagina').querySelectorAll('h2')].map((h) => h.textContent).join('|'),
+    eerste: document.getElementById('inhoud').textContent,
+    lijnen: document.querySelector('.pagina td.n-1') ? 1 : 0,
+    opties: document.querySelectorAll('#balk option').length,
+  }));
+  check(rp.paginas === 2 && rp.namen === 'Student Een|Student Twee' && rp.opties === 3, `rapport: één pagina per student en een keuzelijst (${JSON.stringify(rp)})`);
+  check(rp.secties === 'Leerlijnen|Opmerkingen docent' && /Op koers/.test(rp.eerste) && /Te beoordelen/.test(rp.eerste) && rp.lijnen === 1, `rapport: tabel leerlijnen x opdrachten met niveau en status (${JSON.stringify(rp)})`);
+  if (process.env.RAPPORT_SHOT) { await rapport.selectOption('#balk select', '0'); await rapport.screenshot({ path: process.env.RAPPORT_SHOT.replace('.png', '-1.png'), fullPage: true }); }
+  await rapport.selectOption('#balk select', '1');
+  check(await rapport.evaluate(() => [...document.querySelectorAll('.pagina')].map((p) => p.hidden).join()) === 'true,false', 'rapport: één student kiezen verbergt de rest');
+  if (process.env.RAPPORT_SHOT) await rapport.screenshot({ path: process.env.RAPPORT_SHOT, fullPage: true });
+  await rapport.close();
 
   // ---------- Eigen filterbalk ----------
   const fb = op.locator('#ext-filterbalk');

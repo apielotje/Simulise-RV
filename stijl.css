@@ -178,3 +178,41 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item { max-width: 100% !important; width: 100% !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item > .content, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item > .content > .d-flex.flex-column { flex: 1 1 auto !important; min-width: 0 !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .chat-item .text { width: 100% !important; box-sizing: border-box; }
+/* Popupje om een leerlijn te beoordelen (.education-aspect-review-modal, opent bij een klik in het leerlijnenweb).
+ * Simulise toont de niveaus als witte rondjes van 16px (grijs bij aanwijzen). Hier altijd gekleurd, iets groter, in de
+ * opbouw van Simulise (getShadeForScore: 0 = #d4d4d4, daarna de leerlijnkleur en donkerder): Niet beoordeeld (wit,
+ * fa-ban), Nog niet aangetoond (grijs), Op koers (groen), Boven verwachting (donkergroen); bij BAVA minder rondjes.
+ * Op koers en verder volgen de leerlijnkleur zodra een niveau gekozen is (--ext-k1.. door compact.js); daarvoor grijstinten.
+ * Gekozen = inline background-color van Simulise, of .background-white bij Niet beoordeeld (dan zonder icoon): dubbele
+ * rand en vinkje, de andere rondjes vager. Aanwijzen verandert de kleur niet. */
+html[data-ext-compact] .education-aspect-review-modal > :first-child > .flex-grow-1 { gap: 8px; padding-top: 7px !important; padding-bottom: 7px !important; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle, html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:hover { --k: #3c9a5f;
+  width: 20px !important; height: 20px !important; min-width: 20px; margin: 0 !important; box-sizing: border-box;
+  display: inline-flex !important; align-items: center; justify-content: center;
+  border: 0 !important; border-radius: 50% !important; background: var(--k) !important; color: #fff !important;
+  font: 700 11px/1 -apple-system, "Segoe UI", Roboto, sans-serif; transition: box-shadow .1s, opacity .1s, transform .1s; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(1 of .education-skill-phase-circle) { --k: #fff; color: #6b7280 !important; box-shadow: inset 0 0 0 1.5px #9aa1ad; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(2 of .education-skill-phase-circle) { --k: #d4d4d4; color: #4b5563 !important; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(3 of .education-skill-phase-circle) { --k: var(--ext-k1, #b4bac4); }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(4 of .education-skill-phase-circle) { --k: var(--ext-k2, #858c98); }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(5 of .education-skill-phase-circle) { --k: var(--ext-k3, #6b7280); }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:nth-child(6 of .education-skill-phase-circle) { --k: var(--ext-k4, #4b5563); }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle i { color: inherit !important; font-size: 11px; width: auto !important; margin: 0 !important; line-height: 1 !important; display: block; }
+html[data-ext-compact] .education-aspect-review-modal .flex-grow-1:has(> [style*="background"], > .background-white) > .education-skill-phase-circle:not([style*="background"]):not(.background-white) { opacity: .45; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle:hover { opacity: 1 !important; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c3c8d2; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle[style*="background"], html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle.background-white { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2e3341 !important; opacity: 1 !important; }
+html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle[style*="background"]::before, html[data-ext-compact] .education-aspect-review-modal .education-skill-phase-circle.background-white::before { content: '\2713'; }
+/* De rode prullenbak sluit alleen (closeAspect, wist niets): grijs kruisje in het midden, niet rood (lijkt gevaarlijk). */
+html[data-ext-compact] .education-aspect-review-modal .modal-close-button > i { display: none !important; }
+html[data-ext-compact] .education-aspect-review-modal .modal-close-button::after { content: '\2715'; color: #4b5563; font: 700 13px/1 -apple-system, "Segoe UI", Roboto, sans-serif; }
+html[data-ext-compact] .education-aspect-review-modal .modal-close-button { display: flex !important; align-items: center; justify-content: center; width: 26px !important; height: 26px !important;
+  margin: 0 auto !important; padding: 0 !important; background: transparent !important; border-radius: 6px !important; }
+html[data-ext-compact] .education-aspect-review-modal .modal-close-button:hover { background: #e6e9ef !important; }
+html[data-ext-compact] .education-aspect-review-modal > :first-child > .radius-top-right-10 { display: flex; align-items: center; justify-content: center; align-self: stretch; padding: 0 4px !important; }
+/* GO en Herkansing: uitgeschakeld (.text-muted) vager, zodat je ziet welke van de twee kan. */
+html[data-ext-compact] .education-aspect-review-modal > :first-child > .text-muted { opacity: .45; }
+
+/* Rapport: knop in het hoekvak van de opdrachtentabel */
+.ext-rapport-knop { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid transparent; border-radius: 4px; background: transparent; color: #98a6ad; cursor: pointer; transition: color .15s, background .15s; }
+.ext-rapport-knop:hover { color: #1aa3a3; background: rgba(26, 163, 163, .08); border-color: rgba(26, 163, 163, .25); }
