@@ -33,7 +33,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
   onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).
 - `modules/leerlijnen.js`: afgeronde cellen (`td[data-status=FINISHED]`) kleuren naar deel gehaalde leerlijnen
-  (`data-ext-ll` vol/deels >= 50%/weinig) en venstertje bij aanwijzen. Per cel `assignmentAssignedForUser(user: "@naam", id)`
+  (`data-ext-ll` vol/deels >= 50%/weinig; geen = gekoppeld maar niets beoordeeld: wit) en venstertje bij aanwijzen. Per cel `assignmentAssignedForUser(user: "@naam", id)`
   met `aspects` en `aspectReviewHistory { phase score attempt createdAt scoreName aspect { id name skill { weights } } }`
   (uit de fragmenten van getUserAssignmentAspects; nooit claimIfUnclaimed). Gehaald = score >= 1; RV-beroepsleerlijnen
   -1/0/1/2 (Niet beoordeeld, Nog niet aangetoond, Op koers, Boven verwachting), BAVA 0/1. `assignedAssignments` met
@@ -43,6 +43,12 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Niet-afgeronde cellen (behalve NOT_STARTED): alleen venstertje "x van y al beoordeeld", vers bij aanwijzen (1 min in
   geheugen, niet bewaard); `attempts { number }` om oordelen uit een vorige poging te markeren (bij open cellen in RV
   gezien: attempts leeg, history leeg).
+  Scorekaart `#ext-ll-kop` in de kop van het bekijk- en beoordeelscherm: elke leerlijn is een link (nieuw tabblad) naar
+  `/@student/education/aspect/<aspect.id>/phase/<stap>`. Stap uit het modulenummer in de titel (wens gebruiker): M01/M02 = 1, M03/M04 = 2,
+  ... M09/M10 = 5; zonder M1-M10 in de titel de phase uit aspectReviewHistory (getal; gemeten: phase 1 = Stap 1). Handje en rand op de pillen. Daar staan
+  Niveau bepaling en alle oordelen op die leerlijn met per oordeel ▾ "Beoordeling terugtrekken": de enige plek om een afgeronde
+  beoordeling aan te passen (gevonden via de CLAUDE.md van mark-jg/simulise-docent, "beoordelen op leerlijn"). Op het beoordeelscherm zelf
+  is een afgeronde opdracht alleen-lezen. Oude cache zonder aspect-id: één keer vers vragen.
   Toast `#ext-leerlijnen-toast` onderin met "x van y" en een balkje zolang er gevraagd wordt (ook bij verversen).
 - `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
   in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.
@@ -53,8 +59,20 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   kolommen voor iedereen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met
   `data-ext-gefilterd` tellen niet mee. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel
   (geen balken, ringen of samenvattingen). Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
-- `modules/naaronder.js`: ronde knop rechtsonder (shadow root, `.ext-naaronder`) op /assignment/<id>/view|review die
+- `modules/teruggeven.js`: op /assignment/<id>/review één keer per adres een klik op het vak "Portfolio opdracht teruggeven"
+  (`.assignment-status-bar .group-list-items > .cursor-pointer`, `.meta`, modelvalue -1/1; gemeten) als het uit staat (wens gebruiker;
+  Afronden geeft dan dooverWithFeedback). Zelf uitzetten blijft uit.
+- `modules/naaronder.js`: ronde knop rechtsonder (16px boven `.fixed-bottom-bar` als die er is) (shadow root, `.ext-naaronder`) op /assignment/<id>/view|review die
   `section#scrollable-page-wrapper` (daar scrolt de hele pagina, gemeten) naar onderen scrolt; onderaan (< 40px) weg.
+- `modules/checklist.js`: venstertje rechtsboven (fixed, shadow root `#ext-checklist`) alleen op /assignment/<id>/review (niet /view: wens gebruiker) met tabbladen
+  (icoon + teller): Checklist = eerste genummerde lijst uit de omschrijving (`.spacing-bottom-30` met `h2` Omschrijving >
+  `.renderable-html-content`; op het beoordeelscherm ingeklapt maar in de DOM, dus tekst uit de HTML, niet innerText; `<ol>`, of
+  regels "1. ", "1) " of "01 " oplopend vanaf 1, minstens 2; docenten typen meestal "01 Debriefing" in losse `<p>`). Feedback =
+  Afwerking, Idee, Compleetheid in 3 niveaus (staafjes rood/oranje/groen, zin in de tooltip; wens gebruiker: niet tekstueel); Klaar
+  maakt het feedbackveld leeg en zet de zinnen erin (`.spacing-bottom-30` met `h2` Feedback > `.new-chat-item textarea`, gemeten;
+  geen verzendknop, versturen doet de docent zelf) met een input-event voor Vue; bij Compleetheid 1 ook wat niet is afgevinkt.
+  Pijltje klapt in (`checklistDicht`), laatste tabblad `checklistTab`. chrome.storage.local `checklist` { id: { t, s, v, f } },
+  s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
@@ -72,6 +90,25 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   devtools-koppeling). compact.js leest bij een klik in het web de kleur van het label het dichtst bij die hoek uit de
   canvas-pixels (labels in de leerlijnkleur, bv. 7,181,151 en 211,117,255; grijze labels = niet bij de opdracht), anders
   terugrekenen uit de inline tint van het gekozen rondje (darkenHex = -40 per kanaal); --ext-k1.. op het popupje. Een tooltip (.tooltip) komt tussen de rondjes: tel met :nth-child(n of ...).
+- `web.js` (world MAIN, hoort bij compact: alleen zolang `html[data-ext-compact]`): leerlijnenweb op het beoordeelscherm
+  (canvas in `.spacing-bottom-30` met `h2` Beoordelen). Gemeten: Chart.js 4.6, type pie, namen via chartjs-plugin-datalabels
+  (formatter), layout.padding 100/50 en aspectRatio 2 in een kolom `col-12 col-lg-8 col-md-10 mx-auto` (Bootstrap 5: width 66%),
+  dus op een smal scherm een klein web met afgesneden labels. Chart.js is niet globaal; de instantie staat als `chart` op de
+  Vue-component (Vue 3 prod: alleen `host._vnode` lopen, geen `_instance`), daarna `chart.constructor.getChart(canvas)`. Hier:
+  formatter ingepakt ("1. Onderzoeken" -> "1. OND", alleen met nummer), marge 85/40, maintainAspectRatio false en de hoogte van
+  het vak op de breedte (web max. 420px); kolom volle breedte via stijl.css.
+  Labels: Simulise heeft datalabels-listeners (click: router naar `/@student/education/aspect/<id>/review`, zelfde tabblad; enter/leave:
+  tooltip met de hele naam) en options.onClick (vak in het web: popupje of `/phase/<n>` met n = phaseCount - datasetIndex). Hier (wens
+  gebruiker) click = nieuw tabblad naar `/@student/education/aspect/<aspectIdIndexMap[dataIndex]>/phase/<stap>` (stap uit M01-M10 in de
+  titel, zie leerlijnen.js; zonder M-nummer `/review`), enter/leave zetten het handje op het canvas en roepen die van Simulise aan.
+  `__ext` op de listeners niet opsombaar.
+  Klik op een vakje in het web (options.onClick ingepakt, wens gebruiker): stap = phaseCount (proxy.context.diagram) - datasetIndex;
+  `getUserAspectReviews(userId: "@student", filters ["aspect:<id>", "phase:<n>"])` (filter "assignmentAssigned:<id>" gaf op de echte
+  pagina niets terug), alleen oordelen met reviewedAssignments.assignedAssignment.id = opdracht uit het adres. Gevonden: eigen popupje
+  (#ext-web-oordeel, shadow root) met "Beoordeling terugtrekken" + bevestiging = mutatie `userAspectReviewDelete` ->
+  `educationSkillAspectReviewDelete(input: { id })` (zelfde als withdrawReview in aspects.js, overleg: gevraagd door gebruiker), daarna herladen.
+  Niets gevonden: onClick van Simulise.
+  Scrollpositie van #scrollable-page-wrapper gaat via sessionStorage `extScroll` mee over het herladen (wens gebruiker). Uit = originele formatter, listeners, marge en hoogte terug.
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
 - `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen (`GROEPEN` in modules.js, `groep` per module: Beoordelen, Startscherm, Algemene interface). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een

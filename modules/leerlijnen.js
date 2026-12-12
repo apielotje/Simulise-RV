@@ -185,12 +185,12 @@ Ext.register({
     const lijnen = new Map();
     for (const a of d.aspects || []) if (a.aspect?.id) lijnen.set(a.aspect.id, a.aspect.name);
     for (const [id, h] of laatste) if (!lijnen.has(id)) lijnen.set(id, h.aspect.name);
-    if (!lijnen.size || (!laatste.size && !open)) return null;
+    if (!lijnen.size) return null;   // wel gekoppeld maar (nog) geen oordeel: toch tonen, alles grijs
     const regels = [...lijnen].map(([id, naam]) => {
       const h = laatste.get(id);
       const score = h ? Number(h.score) : -1;
       const oud = !!(open && h && nu && (h.attempt ?? nu) < nu);
-      return { naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score, oud,
+      return { id, naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score, oud,
         niveau: h ? String(h.scoreName || '') + (oud ? ' (vorige poging)' : '') : (open ? 'Nog niet beoordeeld' : 'Niet beoordeeld'),
         gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
@@ -204,7 +204,7 @@ Ext.register({
     const gehaald = beoordeeld.filter((r) => r.gehaald).length;
     const totaal = beoordeeld.length;
     const deel = totaal ? gehaald / totaal : 0;
-    return { gehaald, totaal, kleur: !totaal ? null : deel === 1 ? 'vol' : deel >= 0.8 ? 'bijna' : deel >= 0.5 ? 'deels' : 'weinig' };
+    return { gehaald, totaal, kleur: !totaal ? (regels.length ? 'geen' : null) : deel === 1 ? 'vol' : deel >= 0.8 ? 'bijna' : deel >= 0.5 ? 'deels' : 'weinig' };
   },
 
   vak() {
@@ -251,7 +251,8 @@ Ext.register({
     if (!u) { zet(`<div class="kaart"><span class="stil">Geen leerlijnen bij deze ${open ? 'opdracht' : 'beoordeling'}</span></div>`); return; }
     const kop = u.open
       ? `<div class="kop"><span>${u.beoordeeld} van ${u.totaal} leerlijnen al beoordeeld</span></div>`
-      : `<div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span>${u.totaal ? `<span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span>` : ''}</div>`;
+      : !u.totaal ? `<div class="kop"><span>${u.regels.length} ${u.regels.length === 1 ? 'leerlijn' : 'leerlijnen'}, geen beoordeeld</span></div>`
+        : `<div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span><span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span></div>`;
     zet(`<div class="kaart ${u.open ? 'open' : u.kleur}">${kop}`
       + u.regels.map((r) => `<div class="regel s${r.score < 0 ? 'x' : Math.min(r.score, 2)}${r.oud ? ' oud' : ''}"><span class="stip"></span>`
         + `<span>${esc(r.naam)}${r.fase != null ? ` <span class="niveau">· fase ${esc(r.fase)}</span>` : ''}</span>`
@@ -353,6 +354,14 @@ Ext.register({
     rij.append(pil);
   },
 
+  /* Stap op de leerlijnpagina uit het modulenummer in de titel (wens gebruiker): M01/M02 = stap 1, M03/M04 = 2, ...
+   * M09/M10 = 5. "RV26-M02-Kunstkamer" en "RV2-M7" tellen, "Module 1 Nederlands" niet. Null als er geen M1-M10 in staat. */
+  stap(titel) {
+    const m = String(titel || '').match(/(?:^|[^a-z0-9])m\s*0*(\d{1,2})(?![0-9])/i);
+    const n = m ? Number(m[1]) : 0;
+    return n >= 1 && n <= 10 ? Math.ceil(n / 2) : null;
+  },
+
   /* Scorekaart in de kop van het bekijk- en beoordeelscherm (.width-filling-header .assignment-details): de student van
    * deze pagina, met een ring met het percentage en per leerlijn een blokje (gehaald groen, niet gehaald rood, nog niet
    * beoordeeld grijs). Afgerond (vinkje bij de huidige student in de lijst): uit de opslag; anders vers. */
@@ -367,7 +376,18 @@ Ext.register({
     if (host && host.dataset.id === k.id && host.dataset.open === String(open)) return;
     if (this._kopBezig === k.id + open) return;
     this._kopBezig = k.id + open;
-    const u = await (open ? this.haalOpen(Ext, k) : this.haal(Ext, k));
+    let u = await (open ? this.haalOpen(Ext, k) : this.haal(Ext, k));
+    // Afgerond: de kop is één vraag, dus vers vragen als de opslag leeg is (bijv. van vóór het beoordelen) of nog geen
+    // leerlijn-id's heeft. Anders bleef "Geen leerlijnen" staan tot de opslag na 12 uur verliep.
+    if (!open && (!u || u.regels.some((r) => !r.id))) {
+      const d = await Ext.gql('extLeerlijnen', this.VRAAG, { user: k.user, assignmentAssigned: k.id }).then((r) => r.data?.assignmentAssigned).catch(() => null);
+      if (d) {
+        u = this.reken(d);
+        this.opslag[k.id] = { t: Date.now(), u };
+        this.uitslag?.set(k.id, Promise.resolve(u));
+        this.bewaar();
+      }
+    }
     this._kopBezig = null;
     if (!this.aan || !location.pathname.includes(k.id)) return;
     host = plek.querySelector(':scope > #ext-ll-kop');
@@ -380,22 +400,31 @@ Ext.register({
     host.dataset.id = k.id;
     host.dataset.open = String(open);
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const stap = this.stap(plek.querySelector('h1')?.textContent);
     let html;
     if (!u) html = '<div class="kaart"><span class="leeg">Geen leerlijnen bij deze opdracht</span></div>';
     else {
       const telt = u.open ? u.beoordeeld : u.gehaald;
+      const niets = !u.open && !u.totaal;   // afgerond, maar alles "Niet beoordeeld": grijs, geen percentage
       const pct = u.totaal ? Math.round((telt / u.totaal) * 100) : 0;
-      const kleur = u.open ? '#2f6fde' : pct === 100 ? '#3c9a5f' : pct >= 80 ? '#a5ab2a' : pct >= 50 ? '#e8891c' : '#d0463b';
-      html = `<div class="kaart"><div class="ring" style="--p:${pct};--k:${kleur}"><b>${pct}%</b></div>`
-        + `<div class="rechts"><div class="titel">${telt} van ${u.totaal} leerlijnen ${u.open ? 'al beoordeeld' : 'gehaald'}</div><div class="lijnen">`
+      const kleur = niets ? '#9aa1ad' : u.open ? '#2f6fde' : pct === 100 ? '#3c9a5f' : pct >= 80 ? '#a5ab2a' : pct >= 50 ? '#e8891c' : '#d0463b';
+      const titel = niets ? `${u.regels.length} ${u.regels.length === 1 ? 'leerlijn' : 'leerlijnen'}, geen beoordeeld`
+        : `${telt} van ${u.totaal} leerlijnen ${u.open ? 'al beoordeeld' : 'gehaald'}`;
+      html = `<div class="kaart"><div class="ring" style="--p:${niets ? 0 : pct};--k:${kleur}"><b>${niets ? '–' : `${pct}%`}</b></div>`
+        + `<div class="rechts"><div class="titel">${titel}</div><div class="lijnen">`
         + u.regels.map((g) => {
           const soort = g.score < 0 || g.oud ? 'grijs' : g.gehaald ? (g.score >= 2 ? 'top' : 'goed') : 'mis';
           const teken = soort === 'grijs' ? '–' : g.gehaald ? '✓' : '✗';
-          return `<span class="lijn ${soort}" title="${esc(g.niveau)}"><i>${teken}</i>${esc(g.naam)}</span>`;
+          // Link naar de leerlijnpagina van de student (oordelen per stap, daar is een oordeel aan te passen of terug te trekken).
+          const fase = stap ?? g.fase ?? u.regels.find((r) => r.fase != null)?.fase ?? 1;
+          const href = g.id ? `/${encodeURIComponent(k.user).replace('%40', '@')}/education/aspect/${encodeURIComponent(g.id)}/phase/${encodeURIComponent(fase)}` : '';
+          return href
+            ? `<a class="lijn ${soort}" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(g.niveau)} · klik om deze leerlijn aan te passen (nieuw tabblad)"><i>${teken}</i>${esc(g.naam)}<b class="pijl">↗</b></a>`
+            : `<span class="lijn ${soort}" title="${esc(g.niveau)}"><i>${teken}</i>${esc(g.naam)}</span>`;
         }).join('') + '</div></div></div>';
     }
     host.shadowRoot.innerHTML = `<style>
-      :host { all: initial; display: block; }
+      :host { all: initial; display: block; position: relative; z-index: 5; pointer-events: auto; }
       .kaart { display: flex; align-items: center; gap: 16px; font: 12px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); border-radius: 10px;
         padding: 10px 14px; width: max-content; max-width: 100%; }
@@ -407,6 +436,11 @@ Ext.register({
       .lijn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 5px; border-radius: 12px; font-weight: 600; }
       .lijn i { font-style: normal; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10px; }
       .lijn small { font-weight: 400; opacity: .85; }
+      a.lijn { text-decoration: none; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.22); transition: filter .12s, box-shadow .12s; }
+      a.lijn * { cursor: pointer; }
+      a.lijn:hover { filter: brightness(1.25); box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+      .pijl { font-weight: 400; font-size: 10px; opacity: 0; margin-left: -2px; transition: opacity .12s; }
+      a.lijn:hover .pijl { opacity: .9; }
       .goed { background: rgba(60,154,95,.28); color: #c9f0d6; } .goed i { background: #3c9a5f; }
       .top { background: rgba(60,154,95,.45); color: #e6fff0; } .top i { background: #1f6b3d; }
       .mis { background: rgba(208,70,59,.28); color: #ffd4cf; } .mis i { background: #d0463b; }

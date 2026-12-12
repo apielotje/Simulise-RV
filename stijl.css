@@ -89,6 +89,11 @@ html[data-ext-slank] #content header.header-md ul.nav-tabs .badge { font-size: 1
 /* Module leerlijnen: afgeronde beoordeling gekleurd naar het deel van de leerlijnen dat gehaald is. 'vol' blijft het groen
  * van Simulise; 'bijna' (80% of meer) geelgroen, 'deels' (de helft of meer) oranje, 'weinig' (minder dan de helft) rood.
  * Het vinkje blijft staan. */
+/* Afgerond, maar geen leerlijn beoordeeld (alles "Niet beoordeeld"): wit met grijs vinkje (wens gebruiker) */
+html[data-ext-leerlijnen] td[data-ext-ll="geen"] { background-color: #fff !important; }
+html[data-ext-leerlijnen] td[data-ext-ll="geen"] a, html[data-ext-leerlijnen] td[data-ext-ll="geen"] i { color: #9aa1ad !important; }
+html[data-ext-leerlijnen] .item[data-ext-ll="geen"] .user-status { background-color: #fff !important; color: #9aa1ad !important; }
+html[data-ext-leerlijnen] .item[data-ext-ll="geen"] .user-status i { color: #9aa1ad !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="bijna"] { background-color: #eeefbd !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="bijna"] a, html[data-ext-leerlijnen] td[data-ext-ll="bijna"] i { color: #80861a !important; }
 html[data-ext-leerlijnen] .item[data-ext-ll="bijna"] .user-status { background-color: #eeefbd !important; color: #80861a !important; }
@@ -167,8 +172,9 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30 > h2[data-ext-klap]::before { content: '\25BE'; display: inline-block; width: 14px; transition: transform .15s; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > h2[data-ext-klap]::before { transform: rotate(-90deg); }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > .spacing-bottom-30[data-ext-dicht] > :not(h2) { display: none !important; }
-/* Feedback en beoordelen naast elkaar (data-ext-naast door compact.js); de andere blokken over de hele breedte. */
-html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
+/* Feedback en beoordelen naast elkaar (data-ext-naast door compact.js), in verhouding 5:3 (wens gebruiker: feedback breder,
+ * minstens 280px); de andere blokken over de hele breedte. */
+html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) { display: grid !important; grid-template-columns: minmax(0, 5fr) minmax(280px, 3fr); column-gap: 16px; grid-auto-flow: row dense; align-items: start; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > * { grid-column: 1 / -1; min-width: 0; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast="oordeel"] { grid-column: 1; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width:has(> [data-ext-naast]) > [data-ext-naast="fb"] { grid-column: 2; }
@@ -233,3 +239,7 @@ html[data-ext-compact] .education-aspect-review-modal > :first-child > .text-mut
 /* Module compact: deadline verlopen (td[data-status=DEADLINE_PAST], Simulise: lichtrood vak, grijs klokje) wit met een rood klokje. */
 html[data-ext-compact] table.table-group-assignments-overview td[data-status="DEADLINE_PAST"] { background-color: #fff !important; }
 html[data-ext-compact] table.table-group-assignments-overview td[data-status="DEADLINE_PAST"] i.fa-clock { color: #d0463b !important; }
+
+/* Leerlijnenweb (canvas) op het beoordeelscherm: Simulise zet het in een kolom van 2/3 (col-lg-8 col-md-10 mx-auto), waardoor
+ * de labels afvallen terwijl het witte blok breder is. Hier de volle breedte; grootte en korte namen in web.js. */
+html[data-ext-compact] .rounded-content-wrapper [class*="col-"].mx-auto:has(canvas) { flex: 0 0 100% !important; width: 100% !important; max-width: 100% !important; }

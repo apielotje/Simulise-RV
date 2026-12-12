@@ -103,9 +103,10 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
     <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1><div class="d-flex"><div id="meer-inst" class="badge-pill background-brand-success button text-white px-4 cursor-pointer">Meer instellingen bekijken</div></div></div></div></div>
-    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div id="oms" class="rounded-content-wrapper" style="height:300px"></div></div>
+    <div class="fluid-container-max-width"><div class="spacing-bottom-30"><h2>Omschrijving</h2><div id="oms" class="rounded-content-wrapper white renderable-html-content" style="height:300px"><div><p><b>Je maakt:</b></p><p><font>1. Vijf schetsen</font></p><p>2) Een <i>maquette</i></p><p>3. Reflectie</p><p><br></p><p>Succes!</p></div></div></div>
       <div id="blok-rubric" class="spacing-bottom-30"><h2>Reflecties</h2><div style="height:80px"></div></div>
-      <div id="blok-fb" class="spacing-bottom-30"><h2>Feedback</h2><div style="height:80px"></div></div></div></div>
+      <div class="fixed-bottom-bar assignment-status-bar"><div class="d-flex flex-column group-list-items flex-grow"><div id="terug" class="d-flex cursor-pointer" modelvalue="-1" onclick="this.setAttribute('modelvalue', this.getAttribute('modelvalue') === '1' ? '-1' : '1')"><div class="control"></div> <div class="meta">Portfolio opdracht teruggeven</div></div></div><button class="ladda-button">Afronden</button></div>
+      <div id="blok-fb" class="spacing-bottom-30"><h2>Feedback</h2><div class="rounded-content-wrapper white" style="height:80px"><div class="new-chat-item"><div class="message input-group"><textarea id="fb-veld" oninput="window.__fbInput=(window.__fbInput||0)+1" placeholder="Geef feedback aan Student"></textarea></div></div></div></div></div></div>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -123,6 +124,8 @@ const LEERLIJNEN = {
   a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
   a4: { attempts: [{ id: 'p1', number: 1 }, { id: 'p2', number: 2 }], aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')],
     aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 2), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond', 1)] },
+  // a5: gekoppeld, maar alles op "Niet beoordeeld" gezet (score -1)
+  a5: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', -1, 'Niet beoordeeld'), oordeel('l2', '2. Conceptualiseren', -1, 'Niet beoordeeld'), oordeel('l3', '3. Ontwerpen', -1, 'Niet beoordeeld')] },
   a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
 };
 
@@ -150,6 +153,10 @@ const GROEPEN = [
     const data = j.operationName === 'extWachtteller' ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
       : j.operationName === 'extLeerlijnen' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, ...LEERLIJNEN[j.variables.assignmentAssigned] } }
       : j.operationName === 'extDeadline' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, endDate: '2026-10-05T15:45:00+02:00', deliveredAt: '2026-10-02T15:00:00+02:00' } }
+      : j.operationName === 'getUserAspectReviews' ? { user: { id: j.variables.userId, reviews: { data: j.variables.filters.includes('aspect:ll-ond') && j.variables.filters.includes('phase:1')
+        ? [{ id: 'r9', phase: 1, score: 1, title: 'Beoordeling 07-10-2026: Op koers', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'x', attempt: 1, assignedAssignment: { id: 'a3' } }] },
+           { id: 'r8', phase: 1, score: 2, title: 'Andere opdracht', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'y', attempt: 1, assignedAssignment: { id: 'a1' } }] }] : [] } } }
+      : j.operationName === 'userAspectReviewDelete' ? { response: { status: { success: true, errors: [] } } }
       : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
@@ -275,7 +282,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 10, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 12, 'zijpaneel toont een schakelaar per module');
   check((await paneel.locator('#lijst h2').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
   const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
   check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');
@@ -437,7 +444,7 @@ const GROEPEN = [
   check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 5, 'leerlijnen: te oude uitslag op de achtergrond ververst');
   const bk = await ctx.newPage();
   bk.on('pageerror', (e) => check(false, `scriptfout op het bekijkscherm: ${e.message}`));
-  await bk.goto('https://ma.simulise.com/@s1/assignment/a3/view');
+  await bk.goto('https://ma.simulise.com/@s1/assignment/a3/review');
   await bk.waitForFunction(() => document.querySelectorAll('.item[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
   const bkKleur = await bk.evaluate(() => ({ ll: ['li-vol', 'li-weinig', 'li-open'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')),
     bg: getComputedStyle(document.querySelector('#li-weinig .user-status')).backgroundColor }));
@@ -458,6 +465,8 @@ const GROEPEN = [
   const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
   check(kopKaart?.tekst === '2 van 3 leerlijnen gehaald' && kopKaart.pct === '67%' && kopKaart.soorten.join() === 'goed,goed,mis', `leerlijnen: scorekaart in de kop met percentage en per leerlijn (${JSON.stringify(kopKaart)})`);
+  const kopLink = await bk.evaluate(() => { const a = document.getElementById('ext-ll-kop').shadowRoot.querySelector('a.lijn'); return a && { href: a.getAttribute('href'), doel: a.target, cursor: getComputedStyle(a).cursor }; });
+  check(/^\/@s1\/education\/aspect\/[^/]+\/phase\/\d+$/.test(kopLink?.href || '') && kopLink.doel === '_blank' && kopLink.cursor === 'pointer', `leerlijnen: leerlijn in de kop (handje) linkt naar de leerlijnpagina van de student, nieuw tabblad (${JSON.stringify(kopLink)})`);
   check(await bk.evaluate(() => { const k = document.getElementById('ext-ll-kop').getBoundingClientRect(), t = document.querySelector('.assignment-details h1').getBoundingClientRect(); return t.left - k.right >= 56; }), 'leerlijnen: scorekaart links, titel rechts, met ruimte ertussen');
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('meer-inst')).display === 'none'), 'compact: knop Meer instellingen bekijken weg');
   await bk.waitForFunction(() => document.getElementById('ext-deadline'), null, { timeout: 5000 }).catch(() => {});
@@ -467,6 +476,75 @@ const GROEPEN = [
   await bk.click('h2[data-ext-klap]');
   await bk.waitForTimeout(200);
   check(await bk.evaluate(() => getComputedStyle(document.getElementById('oms')).display) !== 'none', 'compact: klik op Omschrijving klapt uit');
+
+  // ---------- Teruggeven aangevinkt ----------
+  await bk.waitForFunction(() => document.getElementById('terug')?.getAttribute('modelvalue') === '1', null, { timeout: 3000 }).catch(() => {});
+  check(await bk.evaluate(() => document.getElementById('terug').getAttribute('modelvalue')) === '1', 'teruggeven: Portfolio opdracht teruggeven vanzelf aangevinkt op het beoordeelscherm');
+  await bk.click('#terug');
+  await bk.waitForTimeout(800);
+  check(await bk.evaluate(() => document.getElementById('terug').getAttribute('modelvalue')) === '-1', 'teruggeven: zelf uitgezet blijft uit');
+
+  // ---------- Checklist en feedback ----------
+  const vw = await ctx.newPage();
+  await vw.goto('https://ma.simulise.com/@s1/assignment/a3/view');
+  await vw.waitForTimeout(1200);
+  check(!(await vw.evaluate(() => document.getElementById('ext-checklist'))), 'checklist: niet op het bekijkscherm (/view), alleen bij beoordelen');
+  await vw.close();
+  const clR = () => document.getElementById('ext-checklist')?.shadowRoot;
+  const cl = () => bk.evaluate(() => { const h = document.getElementById('ext-checklist'), k = h?.shadowRoot?.querySelector('.kaart');
+    return k && { tabs: [...k.querySelectorAll('.tab')].map((t) => t.dataset.tab + ' ' + t.textContent), aan: k.querySelector('.tab.aan')?.dataset.tab,
+      punten: [...k.querySelectorAll('label')].map((l) => l.textContent), af: [...k.querySelectorAll('input:checked')].map((i) => +i.dataset.n),
+      crit: [...k.querySelectorAll('.crit')].map((c) => c.querySelector('.naam').textContent + ':' + (c.querySelector('button.aan')?.dataset.n || '-')),
+      dicht: k.classList.contains('dicht'), rechts: innerWidth - h.getBoundingClientRect().right, pos: getComputedStyle(h).position }; });
+  const klik = (sel) => bk.evaluate((s) => document.getElementById('ext-checklist').shadowRoot.querySelector(s).click(), sel);
+  await bk.waitForFunction(() => document.getElementById('ext-checklist'), null, { timeout: 3000 }).catch(() => {});
+  let lijst = await cl();
+  check(lijst && JSON.stringify(lijst.punten) === '["1. Vijf schetsen","2. Een maquette","3. Reflectie"]' && JSON.stringify(lijst.tabs) === '["lijst 0/3","fb 0/3"]'
+    && lijst.aan === 'lijst' && lijst.pos === 'fixed' && lijst.rechts < 40, `checklist: genummerde lijst uit de omschrijving rechtsboven, met tabblad Feedback (${JSON.stringify(lijst)})`);
+  await klik('input[data-n="2"]');
+  await bk.waitForTimeout(200);
+  await bk.reload();
+  await bk.waitForFunction(() => document.getElementById('ext-checklist'), null, { timeout: 3000 }).catch(() => {});
+  lijst = await cl();
+  check(lijst && JSON.stringify(lijst.af) === '[2]' && lijst.tabs[0] === 'lijst 1/3', `checklist: afvinken onthouden na herladen (${JSON.stringify(lijst)})`);
+  await klik('.klap');
+  await bk.waitForTimeout(100);
+  check((await cl())?.dicht === true && !(await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.inhoud').offsetHeight)), 'checklist: pijltje klapt het venster in');
+  await klik('.tab[data-tab="fb"]');
+  await bk.waitForTimeout(100);
+  lijst = await cl();
+  check(!lijst.dicht && lijst.aan === 'fb' && JSON.stringify(lijst.crit) === '["Afwerking:-","Idee:-","Compleetheid:-"]'
+    && await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.klaar').disabled), `checklist: tabblad Feedback klapt uit, Klaar grijs zonder keuze (${JSON.stringify(lijst)})`);
+  await klik('[data-crit="afwerking"][data-n="3"]');
+  await klik('[data-crit="compleet"][data-n="1"]');
+  await klik('[data-crit="idee"][data-n="2"]');
+  await klik('[data-crit="idee"][data-n="2"]'); // tweede klik zet hem weer uit
+  await bk.waitForTimeout(100);
+  lijst = await cl();
+  check(JSON.stringify(lijst.crit) === '["Afwerking:3","Idee:-","Compleetheid:1"]' && lijst.tabs[1] === 'fb 2/3', `checklist: niveaus aanklikken (${JSON.stringify(lijst)})`);
+  await bk.fill('#fb-veld', 'Goed gedaan.');
+  await klik('.klaar');
+  await bk.waitForTimeout(200);
+  const fbTekst = await bk.evaluate(() => ({ v: document.getElementById('fb-veld').value, input: window.__fbInput }));
+  check(fbTekst.v === 'Afwerking: heel netjes, ook de details kloppen.\nCompleetheid: er mist nog iets. Lees de opdracht nog een keer en maak het af. Dit mis ik nog: Vijf schetsen; Reflectie.'
+    && fbTekst.input > 0, `checklist: Klaar maakt het feedbackveld leeg en zet de zinnen erin, met wat niet is afgevinkt (${JSON.stringify(fbTekst)})`);
+  // Zoals docenten het vaak typen: "01 ...", zonder punt, met een losse <p> per regel en lege regels ertussen
+  await bk.evaluate(() => { document.getElementById('oms').innerHTML = '<div data-block-type="SIMULISE__TEXT"><div><p>In week 4 heb je een pitstop gesprek.</p><p><br></p>'
+    + '<p>De volgende bewijsstukken staan op je portfoliopagina.</p><p><br></p><p>01 Afspraken samenwerking</p><p>02 Debriefing</p><p>03 Werkblad &amp; Collage</p></div></div>'; });
+  await bk.waitForTimeout(600);
+  await klik('.tab[data-tab="lijst"]');
+  lijst = await cl();
+  check(lijst && JSON.stringify(lijst.punten) === '["1. Afspraken samenwerking","2. Debriefing","3. Werkblad & Collage"]' && lijst.tabs[0] === 'lijst 0/3',
+    `checklist: nummers zonder punt ("01 ...") en een andere lijst begint opnieuw (${JSON.stringify(lijst)})`);
+  await bk.evaluate(() => { document.getElementById('oms').innerHTML = '<p>Maak een presentatie van 5 minuten.</p><p>4 dia\'s, 2 video\'s.</p>'; });
+  await bk.waitForTimeout(600);
+  lijst = await cl();
+  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/3"]', `checklist: zonder genummerde lijst alleen Feedback (${JSON.stringify(lijst)})`);
+  await bk.evaluate(() => document.querySelector('#blok-fb .new-chat-item').remove());
+  await bk.waitForTimeout(600);
+  lijst = await cl();
+  const kopie = await bk.evaluate(() => document.getElementById('ext-checklist')?.shadowRoot.querySelector('.klaar')?.textContent);
+  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/3"]' && kopie === 'Kopiëren', `checklist: zonder feedbackveld blijft Feedback, Klaar wordt Kopiëren (${JSON.stringify({ tabs: lijst?.tabs, kopie })})`);
   check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right && a.width > 1.5 * b.width; }), 'compact: beoordelen breed, feedback smal ernaast');
   await bk.evaluate((h) => document.querySelector('.fluid-container-max-width').insertAdjacentHTML('beforeend', h), '<div class="d-flex flex-column radius-10 border-1 education-aspect-review-modal" style="position:absolute;width:302px"><div class="d-flex align-items-center flex-row"><div class="flex-grow-1 d-flex align-items-center"><div class="education-skill-phase-circle cursor-pointer without-border"><i class="fas fa-ban"></i></div><div class="tooltip fade top in">Op koers</div><div id="niv-nog" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-op" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-boven" class="education-skill-phase-circle cursor-pointer" style="background-color: rgb(0, 141, 111);"></div></div><div class="cursor-pointer">GO</div><div class="cursor-pointer text-muted cursor-not-allowed"><i class="fas fa-repeat"></i></div><div id="niv-sluit" class="radius-top-right-10 cursor-pointer" onclick="this.closest(\'.education-aspect-review-modal\').remove()"><div class="modal-close-button"><i class="far fa-trash-alt"></i></div></div></div></div>');
   await bk.waitForTimeout(400);
@@ -487,8 +565,77 @@ const GROEPEN = [
   await bk.waitForTimeout(400);
   const paars = await bk.evaluate(() => getComputedStyle(document.getElementById('niv-op')).backgroundColor);
   check(paars === 'rgb(211, 117, 255)', `compact: popupje neemt de leerlijnkleur van het label in het web over, ook zonder keuze (${paars})`);
+  // Leerlijnenweb (web.js, world MAIN): nagebootste Chart.js-grafiek in een Vue-component (prod: alleen _vnode), in een
+  // kolom van 2/3 zoals op de echte pagina. Verwacht: volle breedte, eigen marge en hoogte, korte namen; uit = terug.
+  await bk.evaluate(() => {
+    document.querySelector('.fluid-container-max-width').insertAdjacentHTML('beforeend', '<div id="blok-web" class="spacing-bottom-30"><h2>Beoordelen</h2><div class="rounded-content-wrapper white" style="width:700px"><div id="web-kol" class="col-12 col-lg-8 col-md-10 mx-auto" style="width:66%;max-width:66%"><div><div style="position:relative"><canvas id="web2"></canvas></div></div></div></div></div>');
+    const c = document.getElementById('web2'); c.$chartjs = { initial: {} };
+    const namen = ['1. Onderzoeken', '7. Beroepshouding', 'Burgerschap'];
+    class NepChart { static getChart(x) { return x === c ? window.__nepChart : undefined; }
+      resize() { this.canvas.style.height = this.canvas.parentElement.style.height; } update() { this.geteld = (this.geteld || 0) + 1; } }
+    const ch = new NepChart(); ch.canvas = c;
+    ch.config = { options: { aspectRatio: 2, maintainAspectRatio: true, layout: { padding: { top: 50, right: 100, bottom: 50, left: 100 } },
+      onClick: () => { window.__simVak = (window.__simVak || 0) + 1; },
+      plugins: { datalabels: { formatter: (v, ctx) => namen[ctx.dataIndex], listeners: { click: () => { window.__simKlik = 1; } } } } } };
+    ch.data = { labels: namen };
+    window.__nepChart = ch;
+    const app = document.createElement('section'); app.setAttribute('data-v-app', ''); app.__vue_app__ = {};
+    document.body.append(app); app.append(document.querySelector('.fluid-container-max-width').parentElement);
+    const anders = { component: { subTree: { el: document.createElement('div'), children: [] }, proxy: {} } };
+    app._vnode = { children: [anders, { component: { subTree: { el: app, children: [{ component: { subTree: { el: c.parentElement, children: [] }, proxy: { chart: ch, aspectIdIndexMap: ['ll-ond', 'll-ber', 'll-bur'], context: { diagram: { phaseCount: 5 } } } } }] }, proxy: {} } }] };
+  });
+  await bk.waitForTimeout(900);
+  const web = () => bk.evaluate(() => { const ch = window.__nepChart, f = ch.config.options.plugins.datalabels.formatter;
+    return { kol: Math.round(document.getElementById('web-kol').getBoundingClientRect().width), vak: document.getElementById('web2').parentElement.style.height,
+      marge: ch.config.options.layout.padding, ar: ch.config.options.maintainAspectRatio, namen: [0, 1, 2].map((i) => f(null, { dataIndex: i })) }; });
+  let w = await web();
+  check(w.kol > 650 && w.vak === '500px' && w.marge.left === 85 && w.marge.top === 40 && w.ar === false && JSON.stringify(w.namen) === '["1. OND","7. BER","Burgerschap"]',
+    `web: volle breedte, eigen marge en hoogte, korte namen (alleen met nummer) (${JSON.stringify(w)})`);
+  const labelKlik = await bk.evaluate(() => { const L = window.__nepChart.config.options.plugins.datalabels.listeners, open = window.open, weg = [];
+    window.open = (u, doel) => { weg.push(u + ' ' + doel); return null; };
+    L.enter({ dataIndex: 1 }); const cursor = window.__nepChart.canvas.style.cursor; L.click({ dataIndex: 1 }); L.leave({ dataIndex: 1 });
+    window.open = open; return { weg, cursor, na: window.__nepChart.canvas.style.cursor, sim: window.__simKlik || 0 }; });
+  check(JSON.stringify(labelKlik.weg) === '["/@s1/education/aspect/ll-ber/phase/1 _blank"]' && labelKlik.cursor === 'pointer' && labelKlik.na === '' && !labelKlik.sim,
+    `web: label aanwijzen = handje, klik = stap-pagina van die leerlijn in een nieuw tabblad (M1 = stap 1), niet de link van Simulise (${JSON.stringify(labelKlik)})`);
+  // Klik op een vakje in het web: al beoordeeld bij deze opdracht = eigen popupje met terugtrekken; anders gewoon Simulise.
+  const vakKlik = (index, datasetIndex) => bk.evaluate(([i, d]) => window.__nepChart.config.options.onClick({ native: { clientX: 200, clientY: 200 } }, [{ index: i, datasetIndex: d }], window.__nepChart), [index, datasetIndex]);
+  await vakKlik(1, 4);   // 7. BER, stap 1: geen oordeel
+  await bk.waitForTimeout(400);
+  check(await bk.evaluate(() => !document.getElementById('ext-web-oordeel') && window.__simVak === 1), 'web: klik op vakje zonder oordeel = gewoon Simulise');
+  await vakKlik(0, 4);   // 1. OND, stap 1 (phaseCount 5 - 4): oordeel bij deze opdracht
+  await bk.waitForFunction(() => document.getElementById('ext-web-oordeel'), null, { timeout: 3000 }).catch(() => {});
+  const pop = await bk.evaluate(() => { const r = document.getElementById('ext-web-oordeel')?.shadowRoot; return r && { kop: r.querySelector('.kop b').textContent, stap: r.querySelector('.kop small').textContent, rijen: [...r.querySelectorAll('.rij .t')].map((x) => x.textContent), sim: window.__simVak }; });
+  check(pop && pop.kop === '1. Onderzoeken' && pop.stap === 'stap 1' && JSON.stringify(pop.rijen) === '["Beoordeling 07-10-2026: Op koers"]' && pop.sim === 1,
+    `web: klik op beoordeeld vakje = popupje met alleen het oordeel van deze opdracht, Simulise niet aangeroepen (${JSON.stringify(pop)})`);
+  await bk.evaluate(() => { window.__herlaad = 0; const r = document.getElementById('ext-web-oordeel').shadowRoot; r.querySelector('.terug').click(); });
+  const nogNiets = vragen.filter((v) => v.naam === 'userAspectReviewDelete').length;
+  check(nogNiets === 0 && await bk.evaluate(() => !!document.getElementById('ext-web-oordeel').shadowRoot.querySelector('.zeker')), 'web: terugtrekken vraagt eerst bevestiging, nog niets verstuurd');
+  await bk.evaluate(() => { window.__extHerlaad = () => { window.__herlaad = 1; }; document.getElementById('ext-web-oordeel').shadowRoot.querySelector('.zeker').click(); });
+  await bk.waitForTimeout(600);
+  const weg = vragen.filter((v) => v.naam === 'userAspectReviewDelete');
+  check(weg.length === 1 && weg[0].var?.input?.id === 'r9' && /Teruggetrokken/.test(await bk.evaluate(() => document.getElementById('ext-web-oordeel')?.shadowRoot.querySelector('.melding').textContent)),
+    `web: bevestigd = userAspectReviewDelete met het id van dat oordeel (${JSON.stringify(weg.map((v) => v.var))})`);
+  await bk.waitForTimeout(400);
+  check(await bk.evaluate(() => window.__herlaad === 1 && JSON.parse(sessionStorage.getItem('extScroll') || '{}').pad === location.pathname), 'web: na terugtrekken wordt de pagina herladen, scrollpositie bewaard');
+  await bk.evaluate(() => document.getElementById('ext-web-oordeel')?.remove());
+  await sw.evaluate(() => chrome.storage.sync.set({ compact: false }));
+  await bk.waitForTimeout(900);
+  w = await web();
+  w.simVak = await bk.evaluate(() => { const v = window.__simVak; window.__nepChart.config.options.onClick({}, [{ index: 0, datasetIndex: 4 }]); return window.__simVak - v; });
+  w.simKlik = await bk.evaluate(() => { window.__nepChart.config.options.plugins.datalabels.listeners.click({ dataIndex: 0 }); return window.__simKlik || 0; });
+  check(w.kol < 480 && w.vak === '' && w.marge.left === 100 && w.ar === true && w.namen[0] === '1. Onderzoeken' && w.simKlik === 1 && w.simVak === 1, `web: compact uit = grafiek zoals Simulise hem maakt (${JSON.stringify(w)})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ compact: true }));
+  await bk.waitForTimeout(300);
   if (process.env.FOTO) await bk.screenshot({ path: process.env.FOTO, clip: { x: 0, y: 0, width: 900, height: 330 } });
   await bk.close();
+  // Alles "Niet beoordeeld", met een lege uitslag in de opslag van vóór het beoordelen: de kop vraagt vers en toont de leerlijnen grijs.
+  await sw.evaluate(async () => { const { leerlijnenCache: c = {} } = await chrome.storage.local.get('leerlijnenCache'); c.a5 = { t: Date.now(), u: null }; await chrome.storage.local.set({ leerlijnenCache: c }); });
+  const nb = await ctx.newPage();
+  await nb.goto('https://ma.simulise.com/@s1/assignment/a5/review');
+  await nb.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.querySelector('.titel'), null, { timeout: 5000 }).catch(() => {});
+  const nbKop = await nb.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { titel: r.querySelector('.titel')?.textContent || r.textContent.slice(-60), ring: r.querySelector('.ring b')?.textContent, soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
+  check(nbKop?.titel === '3 leerlijnen, geen beoordeeld' && nbKop.ring === '–' && nbKop.soorten.join() === 'grijs,grijs,grijs', `leerlijnen: alles Niet beoordeeld = leerlijnen grijs, niet "Geen leerlijnen" (ook met lege opslag) (${JSON.stringify(nbKop)})`);
+  await nb.close();
   await sw.evaluate(() => chrome.storage.sync.set({ leerlijnen: false }));
   await op.waitForTimeout(300);
   check(await op.evaluate(() => !document.querySelector('td[data-ext-ll], #ext-leerlijnen')), 'leerlijnen uit: kleuren van Simulise terug, geen venstertje');

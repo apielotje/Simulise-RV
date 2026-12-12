@@ -1,6 +1,6 @@
 /* Knop "Naar onderen" op het bekijk- en beoordeelscherm (/@gebruiker/assignment/<id>/view|review).
  * Daar scrolt de hele pagina in section#scrollable-page-wrapper (gemeten op de echte pagina). Een ronde knop rechtsonder
- * (eigen shadow root) scrolt dat vak in één keer naar onderen; onderaan (of als er niets te scrollen is) is de knop weg.
+ * (eigen shadow root, boven de balk onderin met Afronden als die er is) scrolt dat vak in één keer naar onderen; onderaan (of als er niets te scrollen is) is de knop weg.
  */
 Ext.register({
   id: 'naaronder',
@@ -52,6 +52,12 @@ Ext.register({
     if (onder) { if (this.host && !this.host.hidden) this.host.hidden = true; return; }
     const h = this.knop();
     if (h.hidden) h.hidden = false;
+    // Boven de balk onderin (Afronden & volgende) blijven als die er is
+    const balk = document.querySelector('.fixed-bottom-bar');
+    const r = balk?.getBoundingClientRect();
+    const onderkant = r && r.height ? Math.max(24, Math.round(innerHeight - r.top) + 16) : 24;
+    const k = h.shadowRoot.querySelector('button');
+    if (k.style.bottom !== `${onderkant}px`) k.style.bottom = `${onderkant}px`;
   },
 
   destroy() {
