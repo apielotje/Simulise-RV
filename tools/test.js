@@ -286,7 +286,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 13, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 14, 'zijpaneel toont een schakelaar per module');
   check((await paneel.locator('#lijst details.ext-groep > summary').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
   const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
   check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');

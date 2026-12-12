@@ -60,6 +60,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   kolommen voor iedereen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met
   `data-ext-gefilterd` tellen niet mee. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel
   (geen balken, ringen of samenvattingen). Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
+- `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
+  linkt altijd naar /view, en op /view zet Simulise geen blok Beoordelen, dus geen web; de studentenlijst linkt wel naar /review).
+  Oude href in `data-ext-view`, uit = terug. Op /review van een afgeronde opdracht is er geen statusbalk, dus teruggeven doet niets.
 - `modules/teruggeven.js`: op /assignment/<id>/review één keer per adres een klik op het vak "Portfolio opdracht teruggeven"
   (`.assignment-status-bar .group-list-items > .cursor-pointer`, `.meta`, modelvalue -1/1; gemeten) als het uit staat (wens gebruiker;
   Afronden geeft dan dooverWithFeedback). Zelf uitzetten blijft uit.

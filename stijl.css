@@ -151,11 +151,14 @@ html[data-ext-compact] .ext-terug i { font-size: 15px !important; line-height: 1
  * is de balk verborgen. */
 html[data-ext-sorteer] .review-group-panel .groups-table { display: flex !important; flex-direction: column !important; }
 html[data-ext-sorteer] .review-group-panel:not(.expanded) .ext-sorteer { display: none !important; }
-html[data-ext-sorteer] .review-group-panel .ext-sorteer { display: flex; gap: 4px; align-items: center; margin: 0 0 6px; }
+/* Balk als één blok bovenaan de lijst (wens gebruiker): geen afronding, geen ruimte tussen keuzelijst en pijltje. */
+html[data-ext-sorteer] .review-group-panel .ext-sorteer { display: flex; gap: 0; align-items: stretch; margin: 0; flex: none;
+  background: #f2f4f8; border-bottom: 1px solid #e7e6e5; }
 html[data-ext-sorteer] .review-group-panel .ext-sorteer select { flex: 1 1 auto; min-width: 0; font: 11px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #2e3341; background: #f2f4f8; border: 1px solid #e7e6e5; border-radius: 5px; padding: 2px 4px; }
-html[data-ext-sorteer] .review-group-panel .ext-sorteer button { flex: none; width: 24px; height: 22px; padding: 0; border: 1px solid #e7e6e5;
-  border-radius: 5px; background: #f2f4f8; color: #2e3341; cursor: pointer; font-size: 12px; line-height: 1; }
+  color: #2e3341; background: transparent; border: 0; border-radius: 0; padding: 5px 6px; margin: 0; }
+html[data-ext-sorteer] .review-group-panel .ext-sorteer button { flex: none; width: 28px; padding: 0; margin: 0; border: 0; border-left: 1px solid #e7e6e5;
+  border-radius: 0; background: transparent; color: #2e3341; cursor: pointer; font-size: 12px; line-height: 1; }
+html[data-ext-sorteer] .review-group-panel .ext-sorteer select:hover, html[data-ext-sorteer] .review-group-panel .ext-sorteer button:hover { background: #e7eaf0; }
 /* Kop van het bekijkscherm met scorekaart: lager (250 naar 168px), donkere overloop over de afbeelding zodat de witte
  * titel leesbaar is, links de scorekaart (#ext-ll-kop), rechts titel, labels en laatste gebeurtenis, alles links
  * uitgelijnd. Zonder scorekaart (geen leerlijnen) blijft de kop van Simulise. */
