@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Simulise RV",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "Eigen hulpmiddelen voor Simulise. Draait lokaal in je browser.",
+  "minimum_chrome_version": "114",
   "permissions": [
     "storage",
     "sidePanel",

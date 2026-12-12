@@ -69,13 +69,16 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   (icoon + teller): Checklist = eerste genummerde lijst uit de omschrijving (`.spacing-bottom-30` met `h2` Omschrijving >
   `.renderable-html-content`; op het beoordeelscherm ingeklapt maar in de DOM, dus tekst uit de HTML, niet innerText; `<ol>`, of
   regels "1. ", "1) " of "01 " oplopend vanaf 1, minstens 2; docenten typen meestal "01 Debriefing" in losse `<p>`). Feedback =
-  Afwerking, Idee, Compleetheid in 3 niveaus (staafjes rood/oranje/groen, zin in de tooltip; wens gebruiker: niet tekstueel); Klaar
+  Onderzoek, Concept, Ontwerp, Compleetheid elk in 3 sterren (zelfde ster nog eens klikken = leeg; zin in de tooltip; wens
+  gebruiker: sterren, geen tekst) plus algemene opmerkingen om aan te vinken (ziek, geen portfolio pagina met module uit de
+  opdrachttitel `.assignment-details h1` als "M02 Kunstkamer" en aanpasbaar, te laat; constateringen, geen opdrachten — het
+  meetmoment is voorbij). Klaar
   maakt het feedbackveld leeg en zet de zinnen erin (`.spacing-bottom-30` met `h2` Feedback > `.new-chat-item textarea`, gemeten;
   geen verzendknop, versturen doet de docent zelf) met een input-event voor Vue; bij Compleetheid 1 ook wat niet is afgevinkt.
   Pijltje klapt in (`checklistDicht`), laatste tabblad `checklistTab`. Ingeklapt hangt het venstertje rechts in de
   paginakop (`#content header.header-md`, de balk met de naam van de student): de container is transparant en de
   tabbladen en het pijltje staan als pillen op de balk (wens gebruiker), zie `plaats()`.
-  chrome.storage.local `checklist` { id: { t, s, v, f } },
+  chrome.storage.local `checklist` { id: { t, s, v, f, g } }, g = algemene opmerkingen { ziek, teLaat, portfolio: "M02 ..." },
   s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
 - `modules/sorteer.js`: sorteerbalk boven de studentenlijst op /assignment/<id>/view|review (alleen als de lijst
   uitgeklapt is): achternaam (standaard), voornaam of status/beoordeling, met richtingknop. Volgorde via CSS `order`

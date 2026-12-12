@@ -525,7 +525,7 @@ const GROEPEN = [
   const klik = (sel) => bk.evaluate((s) => document.getElementById('ext-checklist').shadowRoot.querySelector(s).click(), sel);
   await bk.waitForFunction(() => document.getElementById('ext-checklist'), null, { timeout: 3000 }).catch(() => {});
   let lijst = await cl();
-  check(lijst && JSON.stringify(lijst.punten) === '["1. Vijf schetsen","2. Een maquette","3. Reflectie"]' && JSON.stringify(lijst.tabs) === '["lijst 0/3","fb 0/3"]'
+  check(lijst && JSON.stringify(lijst.punten) === '["1. Vijf schetsen","2. Een maquette","3. Reflectie"]' && JSON.stringify(lijst.tabs) === '["lijst 0/3","fb 0/4"]'
     && lijst.aan === 'lijst' && lijst.pos === 'fixed' && lijst.rechts < 40, `checklist: genummerde lijst uit de omschrijving rechtsboven, met tabblad Feedback (${JSON.stringify(lijst)})`);
   await klik('input[data-n="2"]');
   await bk.waitForTimeout(200);
@@ -548,21 +548,35 @@ const GROEPEN = [
   await klik('.tab[data-tab="fb"]');
   await bk.waitForTimeout(100);
   lijst = await cl();
-  check(!lijst.dicht && lijst.aan === 'fb' && JSON.stringify(lijst.crit) === '["Afwerking:-","Idee:-","Compleetheid:-"]'
+  check(!lijst.dicht && lijst.aan === 'fb' && JSON.stringify(lijst.crit) === '["Onderzoek:-","Concept:-","Ontwerp:-","Compleetheid:-"]'
     && await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.klaar').disabled), `checklist: tabblad Feedback klapt uit, Klaar grijs zonder keuze (${JSON.stringify(lijst)})`);
-  await klik('[data-crit="afwerking"][data-n="3"]');
+  await klik('[data-crit="onderzoek"][data-n="3"]');
   await klik('[data-crit="compleet"][data-n="1"]');
-  await klik('[data-crit="idee"][data-n="2"]');
-  await klik('[data-crit="idee"][data-n="2"]'); // tweede klik zet hem weer uit
+  await klik('[data-crit="concept"][data-n="2"]');
+  await klik('[data-crit="concept"][data-n="2"]'); // tweede klik zet hem weer uit
   await bk.waitForTimeout(100);
   lijst = await cl();
-  check(JSON.stringify(lijst.crit) === '["Afwerking:3","Idee:-","Compleetheid:1"]' && lijst.tabs[1] === 'fb 2/3', `checklist: niveaus aanklikken (${JSON.stringify(lijst)})`);
+  check(JSON.stringify(lijst.crit) === '["Onderzoek:3","Concept:-","Ontwerp:-","Compleetheid:1"]' && lijst.tabs[1] === 'fb 2/4', `checklist: sterren aanklikken, zelfde ster weer leeg (${JSON.stringify(lijst)})`);
   await bk.fill('#fb-veld', 'Goed gedaan.');
   await klik('.klaar');
   await bk.waitForTimeout(200);
   const fbTekst = await bk.evaluate(() => ({ v: document.getElementById('fb-veld').value, input: window.__fbInput }));
-  check(fbTekst.v === 'Afwerking: heel netjes, ook de details kloppen.\nCompleetheid: er mist nog iets. Lees de opdracht nog een keer en maak het af. Dit mis ik nog: Vijf schetsen; Reflectie.'
+  check(fbTekst.v === 'Onderzoek: je hebt een zeer compleet onderzoek gedaan.\nCompleetheid: niet alle onderdelen zijn ingeleverd. Dit mis ik nog: Vijf schetsen; Reflectie.'
     && fbTekst.input > 0, `checklist: Klaar maakt het feedbackveld leeg en zet de zinnen erin, met wat niet is afgevinkt (${JSON.stringify(fbTekst)})`);
+  // Algemene opmerkingen: module vooraf uit de opdrachttitel, en achter de criteriuzinnen geplakt.
+  await bk.evaluate(() => { document.querySelector('.assignment-details h1').textContent = 'RV26-M02-Kunstkamer-Pitstopweek'; });
+  await klik('input[data-alg="portfolio"]');
+  await bk.waitForTimeout(120);
+  const moduleVeld = await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.alg-module')?.value);
+  await klik('input[data-alg="ziek"]');
+  await klik('input[data-alg="teLaat"]');
+  await bk.waitForTimeout(120);
+  await klik('.klaar');
+  await bk.waitForTimeout(200);
+  const fbAlg = await bk.evaluate(() => document.getElementById('fb-veld').value);
+  check(moduleVeld === 'M02 Kunstkamer' && fbAlg === 'Onderzoek: je hebt een zeer compleet onderzoek gedaan.\nCompleetheid: niet alle onderdelen zijn ingeleverd. Dit mis ik nog: Vijf schetsen; Reflectie.\nJe was ziek op het meetmoment, neem contact op met je SLBer.\nJe hebt geen portfolio pagina ingedeeld voor M02 Kunstkamer.\nJe hebt helaas te laat ingeleverd.',
+    `checklist: algemene opmerkingen met module uit de titel, achter de sterren geplakt (${JSON.stringify({ moduleVeld, fbAlg })})`);
+  await bk.waitForTimeout(2600);   // "Geplakt" laten terugvallen voor de volgende controles
   // Zoals docenten het vaak typen: "01 ...", zonder punt, met een losse <p> per regel en lege regels ertussen
   await bk.evaluate(() => { document.getElementById('oms').innerHTML = '<div data-block-type="SIMULISE__TEXT"><div><p>In week 4 heb je een pitstop gesprek.</p><p><br></p>'
     + '<p>De volgende bewijsstukken staan op je portfoliopagina.</p><p><br></p><p>01 Afspraken samenwerking</p><p>02 Debriefing</p><p>03 Werkblad &amp; Collage</p></div></div>'; });
@@ -574,12 +588,12 @@ const GROEPEN = [
   await bk.evaluate(() => { document.getElementById('oms').innerHTML = '<p>Maak een presentatie van 5 minuten.</p><p>4 dia\'s, 2 video\'s.</p>'; });
   await bk.waitForTimeout(600);
   lijst = await cl();
-  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/3"]', `checklist: zonder genummerde lijst alleen Feedback (${JSON.stringify(lijst)})`);
+  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/4"]', `checklist: zonder genummerde lijst alleen Feedback (${JSON.stringify(lijst)})`);
   await bk.evaluate(() => document.querySelector('#blok-fb .new-chat-item').remove());
   await bk.waitForTimeout(600);
   lijst = await cl();
   const kopie = await bk.evaluate(() => document.getElementById('ext-checklist')?.shadowRoot.querySelector('.klaar')?.textContent);
-  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/3"]' && kopie === 'Kopiëren', `checklist: zonder feedbackveld blijft Feedback, Klaar wordt Kopiëren (${JSON.stringify({ tabs: lijst?.tabs, kopie })})`);
+  check(lijst && JSON.stringify(lijst.tabs) === '["fb 2/4"]' && kopie === 'Kopiëren', `checklist: zonder feedbackveld blijft Feedback, Klaar wordt Kopiëren (${JSON.stringify({ tabs: lijst?.tabs, kopie })})`);
   check(await bk.evaluate(() => { const a = document.getElementById('blok-rubric').getBoundingClientRect(), b = document.getElementById('blok-fb').getBoundingClientRect(); return Math.abs(a.top - b.top) < 2 && b.left > a.right && a.width > 1.5 * b.width; }), 'compact: beoordelen breed, feedback smal ernaast');
   await bk.evaluate((h) => document.querySelector('.fluid-container-max-width').insertAdjacentHTML('beforeend', h), '<div class="d-flex flex-column radius-10 border-1 education-aspect-review-modal" style="position:absolute;width:302px"><div class="d-flex align-items-center flex-row"><div class="flex-grow-1 d-flex align-items-center"><div class="education-skill-phase-circle cursor-pointer without-border"><i class="fas fa-ban"></i></div><div class="tooltip fade top in">Op koers</div><div id="niv-nog" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-op" class="education-skill-phase-circle cursor-pointer"></div><div id="niv-boven" class="education-skill-phase-circle cursor-pointer" style="background-color: rgb(0, 141, 111);"></div></div><div class="cursor-pointer">GO</div><div class="cursor-pointer text-muted cursor-not-allowed"><i class="fas fa-repeat"></i></div><div id="niv-sluit" class="radius-top-right-10 cursor-pointer" onclick="this.closest(\'.education-aspect-review-modal\').remove()"><div class="modal-close-button"><i class="far fa-trash-alt"></i></div></div></div></div>');
   await bk.waitForTimeout(400);

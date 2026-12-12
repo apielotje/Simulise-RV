@@ -3,30 +3,44 @@
  *  - Checklist: de eerste genummerde lijst uit de omschrijving (<ol>, of regels "1. ", "1) ", "01 " vanaf 1 oplopend,
  *    minstens 2) om af te vinken. De omschrijving staat in .spacing-bottom-30 met kop "Omschrijving" >
  *    .renderable-html-content (gemeten; op het beoordeelscherm ingeklapt maar in de DOM, dus tekst uit de HTML).
- *  - Feedback: Afwerking, Idee en Compleetheid elk in 3 niveaus aanklikken; Klaar zet de zinnen in het feedbackveld
- *    (gemeten: .spacing-bottom-30 met kop "Feedback" > .new-chat-item textarea, versturen doet de docent zelf).
+ *  - Feedback: Onderzoek, Concept, Ontwerp en Compleetheid elk in 3 sterren (nog eens klikken = leeg); daarnaast
+ *    algemene opmerkingen (ziek, geen portfolio pagina met module uit de titel, te laat) om aan te vinken. Klaar zet de
+ *    zinnen in het feedbackveld (gemeten: .spacing-bottom-30 met kop "Feedback" > .new-chat-item textarea, versturen
+ *    doet de docent zelf). De zinnen zijn constateringen, geen opdrachten: het meetmoment is al voorbij.
  * Checklist alleen als er een lijst is; Feedback altijd (wens gebruiker), ook als het feedbackveld er niet (meer) is: dan
  * zet Kopiëren de zinnen op het klembord. Inklappen met het pijltje (checklistDicht). Ingeklapt staan de tabbladen
  * en het pijltje als pillen rechts op de paginakop met de naam van de student (header.header-md); de container zelf
  * is transparant, zodat het op de balk lijkt en niet op een eigen blok.
- * Onthouden in chrome.storage.local checklist = { <id van de beoordeling>: { t, s, v: [nummers], f: { criterium: 1-3 } } }:
- * s = vingerafdruk van de lijst (verandert de lijst, dan begint het afvinken opnieuw), na 60 dagen weg. Geen namen.
+ * Onthouden in chrome.storage.local checklist = { <id van de beoordeling>: { t, s, v: [nummers], f: { criterium: 1-3 },
+ * g: { ziek, teLaat, portfolio: "M02 ..." } } }: s = vingerafdruk van de lijst (verandert de lijst, dan begint het
+ * afvinken opnieuw), na 60 dagen weg. Geen namen.
  */
 const EXT_CRITERIA = [
-  { id: 'afwerking', naam: 'Afwerking', icoon: '<path d="M4 20l7-7M14 4l1.5 3.5L19 9l-3.5 1.5L14 14l-1.5-3.5L9 9l3.5-1.5z"/>', zin: [
-    'Afwerking: werk je stukken netter af. Let op de details.',
-    'Afwerking: je werk ziet er netjes uit.',
-    'Afwerking: heel netjes, ook de details kloppen.'] },
-  { id: 'idee', naam: 'Idee', icoon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', zin: [
-    'Idee: je concept is nog niet sterk. Bedenk meer ideeën en kies er één duidelijk uit.',
-    'Idee: goed concept, het past bij de opdracht.',
-    'Idee: sterk en origineel concept, dat valt op.'] },
+  { id: 'onderzoek', naam: 'Onderzoek', icoon: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>', zin: [
+    'Onderzoek: je onderzoek is niet volledig.',
+    'Onderzoek: je hebt een prima onderzoek gedaan.',
+    'Onderzoek: je hebt een zeer compleet onderzoek gedaan.'] },
+  { id: 'concept', naam: 'Concept', icoon: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', zin: [
+    'Concept: de uitwerking van je concept(en) is nog niet duidelijk.',
+    'Concept: de uitwerking van je concept(en) past goed bij de opdracht.',
+    'Concept: de uitwerking van je concept(en) is sterk en origineel.'] },
+  { id: 'ontwerp', naam: 'Ontwerp', icoon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', zin: [
+    'Ontwerp: de uitwerking van je ontwerp(en) is nog niet af of niet verzorgd.',
+    'Ontwerp: de uitwerking van je ontwerp(en) past goed bij de opdracht.',
+    'Ontwerp: de uitwerking van je ontwerp(en) is sterk en verzorgd tot in de details.'] },
   { id: 'compleet', naam: 'Compleetheid', icoon: '<path d="M4 6h10M4 12h10M4 18h6M15 17l2.5 2.5L22 15"/>', zin: [
-    'Compleetheid: er mist nog iets. Lees de opdracht nog een keer en maak het af.',
+    'Compleetheid: niet alle onderdelen zijn ingeleverd.',
     'Compleetheid: je hebt alles ingeleverd.',
     'Compleetheid: alles is er en je hebt zelfs meer gedaan.'] },
 ];
-const EXT_NIVEAUS = [{ naam: 'Kan beter', kleur: '#d0463b' }, { naam: 'Goed', kleur: '#e8891c' }, { naam: 'Sterk', kleur: '#3c9a5f' }];
+/* Algemene opmerkingen: los aan te vinken en achter de criteriuzinnen geplakt. Portfolio heeft een moduleveld
+ * (vooraf gevuld uit de opdrachttitel, aanpasbaar) in plaats van een vaste zin. */
+const EXT_ALGEMEEN = [
+  { id: 'ziek', tekst: () => 'Je was ziek op het meetmoment, neem contact op met je SLBer.' },
+  { id: 'portfolio', tekst: (m) => `Je hebt geen portfolio pagina ingedeeld voor ${m || 'deze module'}.` },
+  { id: 'teLaat', tekst: () => 'Je hebt helaas te laat ingeleverd.' },
+];
+const EXT_STER = '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8L3.6 9.6l5.8-.8z"/>';
 
 Ext.register({
   id: 'checklist',
@@ -61,6 +75,22 @@ Ext.register({
 
   feedbackveld() {
     return this.blok('Feedback')?.querySelector('.new-chat-item textarea') || null;
+  },
+
+  /* Module uit de opdrachttitel (.assignment-details h1), bv. "RV26-M02-Kunstkamer-Pitstopweek" -> "M02 Kunstkamer".
+   * Alleen een voorstel voor het moduleveld bij de portfolio-opmerking; de docent kan het aanpassen. */
+  module() {
+    const tt = (document.querySelector('.assignment-details h1')?.textContent || '').replace(/\s+/g, ' ').trim();
+    const m = tt.match(/(?:^|[^a-z0-9])m\s*0*(\d{1,2})(?![0-9])/i);
+    if (!m) return '';
+    const code = 'M' + String(Number(m[1])).padStart(2, '0');
+    let rest = tt.slice(m.index + m[0].length).replace(/^[\s\-–:]+/, '');
+    rest = rest.split(/\s*[-–]\s*/)[0].replace(/\b(finishweek|pitstopweek|finish|pitstop)\b.*$/i, '').trim();
+    return rest ? `${code} ${rest}` : code;
+  },
+
+  algAan(id, g = {}) {
+    return id === 'portfolio' ? typeof g.portfolio === 'string' : !!g[id];
   },
 
   /* De paginakop met de naam van de student (navbar van Simulise). */
@@ -134,13 +164,13 @@ Ext.register({
 
   /* Wijzigt het record van deze beoordeling en bewaart het; eerst vers lezen, want in een ander tabblad kan intussen
    * een andere beoordeling zijn bijgewerkt. */
-  wijzig(fn) {
+  wijzig(fn, stil) {
     const k = this.k, oud = this.record();
-    const r = { t: Date.now(), s: this.s, v: oud.s === this.s ? [...(oud.v || [])] : [], f: { ...(oud.f || {}) } };
+    const r = { t: Date.now(), s: this.s, v: oud.s === this.s ? [...(oud.v || [])] : [], f: { ...(oud.f || {}) }, g: { ...(oud.g || {}) } };
     fn(r);
-    const leeg = !r.v.length && !Object.keys(r.f).length;
+    const leeg = !r.v.length && !Object.keys(r.f).length && !EXT_ALGEMEEN.some((a) => this.algAan(a.id, r.g));
     if (leeg) delete this.opslag[k]; else this.opslag[k] = r;
-    this.teken();
+    if (!stil) this.teken();
     chrome.storage.local.get('checklist').then(({ checklist: c = {} }) => {
       if (leeg) delete c[k]; else c[k] = r;
       for (const x of Object.keys(c)) if (!(Date.now() - c[x].t < 60 * 864e5)) delete c[x];
@@ -151,7 +181,7 @@ Ext.register({
 
   /* Maakt het feedbackveld leeg en zet er de zinnen van de gekozen niveaus in (wens gebruiker). */
   plak() {
-    const f = this.record().f || {}, ta = this.ta?.isConnected ? this.ta : null;
+    const rec = this.record(), f = rec.f || {}, gen = rec.g || {}, ta = this.ta?.isConnected ? this.ta : null;
     const zinnen = EXT_CRITERIA.filter((c) => f[c.id]).map((c) => {
       let z = c.zin[f[c.id] - 1];
       if (c.id === 'compleet' && f[c.id] === 1 && this.p) {
@@ -160,6 +190,10 @@ Ext.register({
       }
       return z;
     });
+    for (const a of EXT_ALGEMEEN) {
+      if (a.id === 'portfolio') { if (typeof gen.portfolio === 'string') zinnen.push(a.tekst(gen.portfolio.trim())); }
+      else if (gen[a.id]) zinnen.push(a.tekst());
+    }
     if (!zinnen.length) return;
     if (ta) {
       ta.value = zinnen.join('\n');
@@ -223,13 +257,20 @@ Ext.register({
     .crit { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
     .crit > svg { color: #6b7280; }
     .crit .naam { flex: 1; font-weight: 600; }
-    .niv { display: flex; gap: 3px; }
-    .niv button { width: 30px; height: 26px; border-radius: 6px; border: 1px solid #dfe3ea; display: flex; align-items: center; justify-content: center; }
-    .niv button:hover { border-color: #b6bcc8; }
-    .niv button.aan { border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, #fff); }
-    .staaf rect { fill: #dfe3ea; stroke: none; }
-    .staaf rect.vol { fill: var(--k); opacity: .35; }
-    .niv button:hover .staaf rect.vol, .niv button.aan .staaf rect.vol { opacity: 1; }
+    .sterren { display: flex; gap: 1px; }
+    .ster { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+    .ster:hover { background: #f3f4f7; }
+    .ster svg { width: 17px; height: 17px; fill: none; stroke: #c3c8d2; stroke-width: 1.6; }
+    .ster.vol svg { fill: #e8a21c; stroke: #c9890f; }
+    .ster.aan svg { stroke: #b5730a; }
+    .alg-kop { margin: 8px 0 2px; padding-top: 7px; border-top: 1px solid #eef0f4; font-size: 11px; font-weight: 600;
+      color: #8a91a0; text-transform: uppercase; letter-spacing: .03em; }
+    .alg { display: flex; align-items: center; gap: 6px; padding: 2px 0; flex-wrap: wrap; }
+    .alg label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+    .alg label span { color: #2e3341; }
+    .alg-module { width: 132px; height: auto; margin: 0; padding: 2px 6px; border: 1px solid #dfe3ea; border-radius: 5px;
+      background: #fff; color: #2e3341; cursor: text; }
+    .alg-module:focus { outline: 2px solid #cfe3ff; border-color: #8fb8ee; }
     .klaar { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; background: #3c9a5f; color: #fff; font-weight: 600; }
     .klaar:hover { background: #33874f; }
     .klaar:disabled { background: #dfe3ea; color: #9aa1ad; cursor: default; }
@@ -249,25 +290,36 @@ Ext.register({
           if (this.dicht) this.zetDicht(false); else this.teken();
         } else if (t.dataset.crit) {
           const c = t.dataset.crit, n = +t.dataset.n;
-          this.wijzig((r) => { if (r.f[c] === n) delete r.f[c]; else r.f[c] = n; });
+          this.wijzig((r) => { if (r.f[c] === n) delete r.f[c]; else r.f[c] = n; });   // zelfde ster nog eens = leeg
         } else if (t.dataset.wis === 'lijst') this.wijzig((r) => { r.v = []; });
-        else if (t.dataset.wis === 'fb') this.wijzig((r) => { r.f = {}; });
+        else if (t.dataset.wis === 'fb') this.wijzig((r) => { r.f = {}; r.g = {}; });
         else if (t.classList.contains('klaar')) this.plak();
       });
       shadow.addEventListener('change', (e) => {
-        const n = +e.target.dataset.n;
-        this.wijzig((r) => { r.v = r.v.filter((x) => x !== n); if (e.target.checked) r.v.push(n); r.v.sort((a, b) => a - b); });
+        const el = e.target;
+        if (el.dataset.alg) {
+          const id = el.dataset.alg;
+          this.wijzig((r) => {
+            if (id === 'portfolio') { if (typeof r.g.portfolio === 'string') delete r.g.portfolio; else r.g.portfolio = this.module(); }
+            else if (r.g[id]) delete r.g[id]; else r.g[id] = true;
+          });
+          return;
+        }
+        if (el.classList.contains('alg-module')) { this.wijzig((r) => { r.g.portfolio = el.value; }, true); return; }
+        if (el.dataset.n == null) return;
+        const n = +el.dataset.n;
+        this.wijzig((r) => { r.v = r.v.filter((x) => x !== n); if (el.checked) r.v.push(n); r.v.sort((a, b) => a - b); });
       });
     }
     const tab = !this.p ? 'fb' : this.tab === 'fb' ? 'fb' : 'lijst';
     const veld = !!this.ta?.isConnected;
-    const g = this.gekozen(), f = this.record().f || {};
-    const nL = this.p ? this.p.filter((_, i) => g.has(i + 1)).length : 0, nF = EXT_CRITERIA.filter((c) => f[c.id]).length;
+    const rec = this.record(), g = this.gekozen(), f = rec.f || {}, gen = rec.g || {};
+    const nL = this.p ? this.p.filter((_, i) => g.has(i + 1)).length : 0;
+    const nF = EXT_CRITERIA.filter((c) => f[c.id]).length, nA = EXT_ALGEMEEN.filter((a) => this.algAan(a.id, gen)).length;
     const tel = (n, m) => `<span class="tel ${n === m ? 'vol' : n ? 'deels' : ''}">${n}/${m}</span>`;
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const ic = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
     const prullenbak = ic('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
-    const staaf = (n) => `<svg class="staaf" viewBox="0 0 18 14">${[0, 1, 2].map((i) => `<rect class="${i < n ? 'vol' : ''}" x="${i * 6 + 1}" y="${10 - i * 4}" width="4" height="${4 + i * 4}" rx="1"/>`).join('')}</svg>`;
 
     let inhoud;
     if (tab === 'lijst') {
@@ -276,11 +328,21 @@ Ext.register({
           + `<span><span class="nr">${i + 1}.</span> ${esc(t)}</span></label>`).join('')
         + (nL ? `<div class="voet"><button class="wis" data-wis="lijst" title="Alles uitvinken">${prullenbak}</button></div>` : '');
     } else {
-      inhoud = EXT_CRITERIA.map((c) => `<div class="crit">${ic(c.icoon)}<span class="naam">${c.naam}</span><div class="niv">`
-        + EXT_NIVEAUS.map((nv, i) => `<button type="button" data-crit="${c.id}" data-n="${i + 1}" class="${f[c.id] === i + 1 ? 'aan' : ''}" style="--k:${nv.kleur}" title="${nv.naam}: ${esc(c.zin[i])}">${staaf(i + 1)}</button>`).join('')
+      inhoud = EXT_CRITERIA.map((c) => `<div class="crit">${ic(c.icoon)}<span class="naam">${c.naam}</span><div class="sterren">`
+        + c.zin.map((z, i) => `<button type="button" class="ster${f[c.id] === i + 1 ? ' aan' : ''}${f[c.id] >= i + 1 ? ' vol' : ''}" data-crit="${c.id}" data-n="${i + 1}" title="${esc(z)}">${ic(EXT_STER)}</button>`).join('')
         + '</div></div>').join('')
-        + `<div class="voet">${nF ? `<button class="wis" data-wis="fb" title="Keuzes wissen">${prullenbak}</button>` : ''}`
-        + `<button type="button" class="klaar${this.geplakt ? ' gedaan' : ''}"${nF ? '' : ' disabled'} title="${veld ? 'Feedbackveld leegmaken en deze zinnen erin zetten (versturen doe je zelf)' : 'Er is hier geen feedbackveld (meer): de zinnen naar het klembord'}">`
+        + '<div class="alg-kop">Algemeen</div>'
+        + EXT_ALGEMEEN.map((a) => {
+          if (a.id === 'portfolio') {
+            const on = typeof gen.portfolio === 'string';
+            return `<div class="alg"><label><input type="checkbox" data-alg="portfolio"${on ? ' checked' : ''}><span>Je hebt geen portfolio pagina ingedeeld voor</span></label>`
+              + (on ? `<input class="alg-module" data-alg-module value="${esc(gen.portfolio)}" placeholder="M02 Kunstkamer" title="Module (aanpasbaar)">` : '') + '</div>';
+          }
+          const on = !!gen[a.id];
+          return `<div class="alg"><label><input type="checkbox" data-alg="${a.id}"${on ? ' checked' : ''}><span>${esc(a.tekst())}</span></label></div>`;
+        }).join('')
+        + `<div class="voet">${nF || nA ? `<button class="wis" data-wis="fb" title="Keuzes wissen">${prullenbak}</button>` : ''}`
+        + `<button type="button" class="klaar${this.geplakt ? ' gedaan' : ''}"${nF || nA ? '' : ' disabled'} title="${veld ? 'Feedbackveld leegmaken en deze zinnen erin zetten (versturen doe je zelf)' : 'Er is hier geen feedbackveld (meer): de zinnen naar het klembord'}">`
         + `${ic(this.geplakt ? '<path d="M5 12l5 5L20 7"/>' : veld ? '<path d="M5 12h14M13 6l6 6-6 6"/>' : '<path d="M9 9h10v11H9zM5 15V4h10"/>')}${this.geplakt ? (veld ? 'Geplakt' : 'Gekopieerd') : veld ? 'Klaar' : 'Kopiëren'}</button></div>`;
     }
 

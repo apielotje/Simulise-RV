@@ -6,6 +6,10 @@ Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal 
 1. Download de extensie: [Simulise-RV-main.zip](https://github.com/apielotje/Simulise-RV/archive/refs/heads/main.zip)
    en pak hem uit in een map die blijft staan (bijvoorbeeld `Documenten/Simulise-RV`). Of met git:
    `git clone https://github.com/apielotje/Simulise-RV`.
+   Op een **Mac**: kies een map **buiten iCloud** (bijvoorbeeld `~/Simulise-RV` in je thuismap, niet
+   `Documenten` of `Bureaublad` als die met iCloud Drive synchroniseren). macOS kan bestanden anders
+   "offloaden" of sync-conflicten geven, waardoor Chrome de uitgepakte extensie niet meer kan laden of
+   de update vastloopt. Zorg ook dat Chrome is bijgewerkt (het zijpaneel werkt vanaf Chrome 114).
 2. Ga naar `chrome://extensions` en zet rechtsboven **Ontwikkelaarsmodus** aan.
 3. Klik **Uitgepakte extensie laden** en kies de map met `manifest.json`.
 4. Open Simulise. Het zijpaneel open je met de knop **Extensie** (tandwiel) onderaan het menu van Simulise,
