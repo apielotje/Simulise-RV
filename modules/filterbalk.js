@@ -42,8 +42,8 @@ Ext.register({
       if (Array.isArray(mFilter)) this.kies = new Set(mFilter.filter((c) => /^M\d{2}$/.test(c)));
       Ext.klaar(() => {
         if (!this.aan) return;
-        this.pas();
         this._stop = Ext.volg(() => this.pas(), 300);
+        try { this.pas(); } catch (e) { console.warn('[Simulise RV] filterbalk', e); }
       });
     });
   },
