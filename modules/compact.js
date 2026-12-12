@@ -82,7 +82,43 @@ Ext.register({
       if (m.style.getPropertyValue(`--ext-k${j + 1}`) !== w) m.style.setProperty(`--ext-k${j + 1}`, w);
     });
   },
+  pagina() { return /\/assignment\/[^/]+\/(view|review)(?:$|[/?#])/.test(location.pathname); },
+
+  /* Het terug-knopje van Simulise boven de studentenlijst kost ruimte; weg ermee. In plaats daarvan een pijltje in een
+   * rondje voor de studentnaam in de paginakop, met dezelfde bestemming (het groepsoverzicht). */
+  terug() {
+    if (!this.pagina() || !document.querySelector('.review-group-panel')) {
+      document.querySelectorAll('.ext-terug').forEach((e) => e.remove());
+      return;
+    }
+    const origineel = [...document.querySelectorAll('.review-group-panel > a[href]')]
+      .find((a) => a.querySelector('.fa-angle-left, .fa-chevron-left'));
+    if (origineel) origineel.classList.add('ext-terug-weg');
+    let href = origineel?.getAttribute('href') || '';
+    if (!href) { try { href = new URL(location.href).searchParams.get('_continue') || ''; } catch { /* geen URL */ } }
+    const titel = document.querySelector('#content header.header-md .header-title') || document.querySelector('header.header-md .header-title');
+    if (!titel) return;
+    let knop = document.querySelector('.ext-terug');
+    if (!knop) {
+      knop = document.createElement('a');
+      knop.className = 'ext-terug';
+      knop.title = 'Terug naar de opdrachten';
+      knop.setAttribute('aria-label', 'Terug');
+      knop.innerHTML = '<i class="fal fa-angle-left"></i>';
+    }
+    if (href) {
+      if (knop.getAttribute('href') !== href) knop.setAttribute('href', href);
+      knop.onclick = null;
+    } else if (!knop.onclick) {
+      knop.onclick = (e) => { e.preventDefault(); history.back(); };
+    }
+    const naam = titel.querySelector('.header-text-first-item') || titel.querySelector('.header-text');
+    if (naam) { if (naam.previousElementSibling !== knop) naam.before(knop); }
+    else if (titel.firstElementChild !== knop) titel.prepend(knop);
+  },
+
   namen() {
+    this.terug();
     // Feedback en beoordelen (Reflecties/rubric, Beoordeling) naast elkaar: data-ext-naast op hun blok; de CSS zet de
     // container op een raster van twee kolommen waarin de rest de hele breedte neemt. Alleen als beide er zijn.
     const blokken = [...document.querySelectorAll('.review-group-panel + .flex-column > .fluid-container-max-width > div')];
@@ -114,6 +150,8 @@ Ext.register({
     document.querySelectorAll('[data-ext-dicht]').forEach((e) => e.removeAttribute('data-ext-dicht'));
     document.querySelectorAll('[data-ext-naast]').forEach((e) => e.removeAttribute('data-ext-naast'));
     document.querySelectorAll('[data-ext-web]').forEach((e) => { e.removeAttribute('data-ext-web'); for (let j = 1; j <= 4; j++) e.style.removeProperty(`--ext-k${j}`); });
+    document.querySelectorAll('.ext-terug').forEach((e) => e.remove());
+    document.querySelectorAll('.ext-terug-weg').forEach((e) => e.classList.remove('ext-terug-weg'));
     Ext.root.removeAttribute('data-ext-compact');
   },
 });

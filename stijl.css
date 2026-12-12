@@ -137,6 +137,14 @@ html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { widt
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }
 /* Het rondje met fa-indent onder de lijst (lijst in- of uitklappen) is niet nodig: de lijst is al smal. */
 html[data-ext-compact] .review-group-panel > .circle-button { display: none !important; }
+/* Het terug-knopje van Simulise boven de lijst kost ruimte: weg. compact.js zet een pijltje in een rondje voor de
+ * studentnaam in de paginakop (zelfde bestemming). */
+html[data-ext-compact] .review-group-panel > a.ext-terug-weg { display: none !important; }
+html[data-ext-compact] .ext-terug { display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 24px !important; height: 24px !important; margin-right: 8px !important; border-radius: 50% !important; background: rgba(0,0,0,.06) !important;
+  color: inherit !important; text-decoration: none !important; vertical-align: middle !important; flex: none !important; }
+html[data-ext-compact] .ext-terug:hover { background: rgba(0,0,0,.12) !important; }
+html[data-ext-compact] .ext-terug i { font-size: 15px !important; line-height: 1 !important; }
 
 /* Module sorteren: sorteerbalk boven de studentenlijst op het bekijk- en beoordeelscherm. De lijst wordt een
  * flex-kolom, zodat de volgorde via CSS order kan (Vue hoeft de DOM niet te herordenen). Ingeklapt (geen namen)
@@ -167,7 +175,11 @@ html[data-ext-leerlijnen] .width-filling-header:has(#ext-ll-kop) .assignment-det
 /* Geen ruimte boven en onder de lijst: de lege kop- en voetstrook (5px plus 25px marge) en de marge van 15px eronder. */
 html[data-ext-compact] .review-group-panel .groups-table-header,
 html[data-ext-compact] .review-group-panel .groups-table-footer { display: none !important; }
-html[data-ext-compact] .review-group-panel > .spacing-bottom-15 { margin: 8px 0 0 !important; }
+/* Studentenlijst vult het paneel: geen padding eromheen, geen kop-/voetruimte; de lijst scrolt zelf binnen de hoogte. */
+html[data-ext-compact] .review-group-panel > .spacing-bottom-15 { margin: 0 !important; padding: 0 !important; display: flex !important;
+  flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; }
+html[data-ext-compact] .review-group-panel .groups-table { flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important;
+  padding: 0 !important; overflow-y: auto !important; }
 /* Groen pilletje "Meer instellingen bekijken" in de kop (Simulise zet het daar bij veel labels in plaats van de labels;
  * opent het zijpaneel met instellingen). Niet nodig. */
 html[data-ext-compact] .assignment-details .badge-pill.background-brand-success.cursor-pointer { display: none !important; }
@@ -202,7 +214,8 @@ html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .rounded-content-wrapper * { margin-top: 0 !important; margin-bottom: 4px !important; }
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] img.avatar, html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > [data-ext-naast="fb"] .avatar { width: 22px !important; height: 22px !important; }
 /* Studentenlijst op het bekijk- en beoordeelscherm nooit hoger dan het venster; wat niet past scrolt. */
-html[data-ext-compact] .review-group-panel { max-height: 100vh !important; overflow-y: auto !important; }
+html[data-ext-compact] .review-group-panel { max-height: 100vh !important; padding: 0 !important; display: flex !important;
+  flex-direction: column !important; overflow: hidden !important; }
 /* Ingeleverd werk slanker: kop "Ingevulde pagina" weg, opdrachttitels klein, voorvertoningstegel weg als het document al
  * open staat, minder marges. */
 html[data-ext-compact] .review-group-panel + .flex-column > .fluid-container-max-width > div:has(.assignment-deliverable-items) > h2 { display: none !important; }
