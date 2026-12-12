@@ -94,7 +94,8 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   </script></body></html>`;
 
 // Nagebootst bekijkscherm: links de lijst met studenten (.review-group-panel .groups-table > a.item), afgerond = vinkje.
-const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); }</style></head><body>
+const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); }</style></head><body><section id="content">
+  <header class="header header-md bg-white" style="height:54px"><div class="header-title"><p class="header-text"><span class="header-text-first-item"><i class="fal fa-user"></i> Anna van Dijk</span></p></div></header>
   <div class="review-group-panel"><div class="groups-table">
     <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status" data-original-title="Afgerond"><i class="fal fa-fw fa-check"></i></div></a>
     <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
@@ -107,6 +108,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
       <div id="blok-rubric" class="spacing-bottom-30"><h2>Reflecties</h2><div style="height:80px"></div></div>
       <div class="fixed-bottom-bar assignment-status-bar"><div class="d-flex flex-column group-list-items flex-grow"><div id="terug" class="d-flex cursor-pointer" modelvalue="-1" onclick="this.setAttribute('modelvalue', this.getAttribute('modelvalue') === '1' ? '-1' : '1')"><div class="control"></div> <div class="meta">Portfolio opdracht teruggeven</div></div></div><button class="ladda-button">Afronden</button></div>
       <div id="blok-fb" class="spacing-bottom-30"><h2>Feedback</h2><div class="rounded-content-wrapper white" style="height:80px"><div class="new-chat-item"><div class="message input-group"><textarea id="fb-veld" oninput="window.__fbInput=(window.__fbInput||0)+1" placeholder="Geef feedback aan Student"></textarea></div></div></div></div></div></div>
+  </section>
   <script>
     setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
       headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
@@ -510,6 +512,13 @@ const GROEPEN = [
   await klik('.klap');
   await bk.waitForTimeout(100);
   check((await cl())?.dicht === true && !(await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.inhoud').offsetHeight)), 'checklist: pijltje klapt het venster in');
+  const inBalk = await bk.evaluate(() => { const h = document.getElementById('ext-checklist'), k = h.shadowRoot.querySelector('.kaart');
+    const b = document.querySelector('#content header.header-md').getBoundingClientRect(), r = h.getBoundingClientRect();
+    const s = getComputedStyle(k);
+    return { attr: h.hasAttribute('data-ext-in-balk'), top: Math.round(r.top - b.top), hoogte: Math.round(r.height - b.height),
+      rechts: Math.round(r.right - b.right), rand: s.borderRadius, schaduw: s.boxShadow, onder: s.borderBottomWidth }; });
+  check(inBalk.attr && Math.abs(inBalk.top) < 2 && Math.abs(inBalk.hoogte) < 2 && Math.abs(inBalk.rechts) < 2
+    && inBalk.rand === '0px' && inBalk.schaduw === 'none' && inBalk.onder === '0px', `checklist: ingeklapt een stukje van de paginakop met de naam (${JSON.stringify(inBalk)})`);
   await klik('.tab[data-tab="fb"]');
   await bk.waitForTimeout(100);
   lijst = await cl();

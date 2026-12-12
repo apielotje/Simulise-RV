@@ -6,7 +6,8 @@
  *  - Feedback: Afwerking, Idee en Compleetheid elk in 3 niveaus aanklikken; Klaar zet de zinnen in het feedbackveld
  *    (gemeten: .spacing-bottom-30 met kop "Feedback" > .new-chat-item textarea, versturen doet de docent zelf).
  * Checklist alleen als er een lijst is; Feedback altijd (wens gebruiker), ook als het feedbackveld er niet (meer) is: dan
- * zet Kopiëren de zinnen op het klembord. Inklappen met het pijltje (checklistDicht).
+ * zet Kopiëren de zinnen op het klembord. Inklappen met het pijltje (checklistDicht). Ingeklapt hangt het venstertje als
+ * een stukje van de paginakop rechts in de balk met de naam van de student (header.header-md), in plaats van los te zweven.
  * Onthouden in chrome.storage.local checklist = { <id van de beoordeling>: { t, s, v: [nummers], f: { criterium: 1-3 } } }:
  * s = vingerafdruk van de lijst (verandert de lijst, dan begint het afvinken opnieuw), na 60 dagen weg. Geen namen.
  */
@@ -61,6 +62,28 @@ Ext.register({
     return this.blok('Feedback')?.querySelector('.new-chat-item textarea') || null;
   },
 
+  /* De paginakop met de naam van de student (navbar van Simulise). */
+  kopbalk() {
+    return document.querySelector('#content header.header-md') || document.querySelector('header.header-md');
+  },
+
+  /* Ingeklapt: hang het venstertje rechts in de paginakop, als een stukje van die balk. Uitgeklapt (of geen kop):
+   * terug naar de eigen plek rechtsboven. De 300 ms-lus van pas() houdt dit bij na in- of uitklappen van de zijbalk. */
+  plaats() {
+    if (!this.host?.isConnected) return;
+    const h = this.dicht ? this.kopbalk() : null;
+    if (!h) {
+      this.host.removeAttribute('data-ext-in-balk');
+      for (const p of ['top', 'right', '--ext-kop-h']) this.host.style.removeProperty(p);
+      return;
+    }
+    const r = h.getBoundingClientRect();
+    this.host.style.top = `${r.top}px`;
+    this.host.style.right = `${Math.max(0, innerWidth - r.right)}px`;
+    this.host.style.setProperty('--ext-kop-h', `${r.height}px`);
+    this.host.setAttribute('data-ext-in-balk', '');
+  },
+
   /* Punten van de eerste genummerde lijst, of null. */
   punten(el) {
     const schoon = (s) => s.replace(/\s+/g, ' ').trim();
@@ -93,7 +116,7 @@ Ext.register({
     const p = (el && this.punten(el)) || null, ta = k ? this.feedbackveld() : null;
     if (!k) { this.weg(); return; }
     const s = p ? this.vingerafdruk(p) : null;
-    if (this.host?.isConnected && this.k === k && this.s === s && this.ta === ta) return;
+    if (this.host?.isConnected && this.k === k && this.s === s && this.ta === ta) { this.plaats(); return; }
     if (this.ta !== ta || this.k !== k) this.geplakt = false;   // "Geplakt" hoort bij het oude veld
     this.k = k; this.s = s; this.p = p; this.ta = ta;
     this.teken();
@@ -158,6 +181,10 @@ Ext.register({
       border: 1px solid #dfe3ea; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.14);
       width: 280px; max-height: calc(100vh - 80px); display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
     .dicht { width: auto; }
+    /* Ingeklapt rechts in de paginakop (naam van de student): zelfde hoogte en achtergrond, geen eigen kader. */
+    :host([data-ext-in-balk]) .kaart { width: auto; height: var(--ext-kop-h); max-height: none; border: 0;
+      border-left: 1px solid #e3e6ea; border-radius: 0; box-shadow: none; }
+    :host([data-ext-in-balk]) .kop { height: 100%; padding: 0 6px; border-bottom: 0; align-items: center; }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .kop { display: flex; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid #eef0f4; }
@@ -257,6 +284,7 @@ Ext.register({
       + `</div><button type="button" class="klap" title="${this.dicht ? 'Uitklappen' : 'Inklappen'}">${ic('<path d="M6 15l6-6 6 6"/>')}</button></div>`
       + `<div class="inhoud">${inhoud}</div>`;
     this.shadow.append(div);
+    this.plaats();
   },
 
   zetDicht(d) {

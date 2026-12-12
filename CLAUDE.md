@@ -71,7 +71,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Afwerking, Idee, Compleetheid in 3 niveaus (staafjes rood/oranje/groen, zin in de tooltip; wens gebruiker: niet tekstueel); Klaar
   maakt het feedbackveld leeg en zet de zinnen erin (`.spacing-bottom-30` met `h2` Feedback > `.new-chat-item textarea`, gemeten;
   geen verzendknop, versturen doet de docent zelf) met een input-event voor Vue; bij Compleetheid 1 ook wat niet is afgevinkt.
-  Pijltje klapt in (`checklistDicht`), laatste tabblad `checklistTab`. chrome.storage.local `checklist` { id: { t, s, v, f } },
+  Pijltje klapt in (`checklistDicht`), laatste tabblad `checklistTab`. Ingeklapt hangt het venstertje rechts in de
+  paginakop (`#content header.header-md`, de balk met de naam van de student): zelfde hoogte en achtergrond, geen eigen
+  kader of schaduw (wens gebruiker), zie `plaats()`. chrome.storage.local `checklist` { id: { t, s, v, f } },
   s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
