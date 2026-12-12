@@ -3,10 +3,10 @@
  * De extensiemap komt uit map.js (gekozen op welkom.html direct na installeren, of hier in het zijpaneel).
  * Chrome vraagt bij het bijwerken soms opnieuw om toestemming; dat is één klik.
  *
- * Twee knoppen: "Nu bijwerken" alleen als het versienummer op GitHub hoger is; "Geforceerd bijwerken" (Ontwikkelaar)
- * altijd, ook zonder nieuw versienummer, vanaf de gekozen tak (handig tijdens het ontwikkelen).
+ * Eén knop doet eerst controleren; pas als er een hogere versie is, wordt die "Bijwerken naar <versie>". Daarnaast
+ * "Geforceerd bijwerken": altijd, ook zonder nieuw versienummer (handig tijdens het ontwikkelen). Tak is altijd main.
  *
- * Werkwijze: laatste commit van de tak opvragen, de lijst met bestanden (git tree) ophalen (twee vragen aan de API),
+ * Werkwijze: laatste commit van main opvragen, de lijst met bestanden (git tree) ophalen (twee vragen aan de API),
  * per bestand de git-hash van het bestand op schijf vergelijken en alleen wat anders is downloaden (van
  * raw.githubusercontent.com, bij die commit). Pas als alles binnen is wordt er geschreven,
  * manifest.json als laatste, zodat een afgebroken download niets half achterlaat. Er wordt niets verwijderd.
@@ -50,12 +50,10 @@
     await ExtMap.controleer(map);
 
     if (!geforceerd) {
-      melding('Controleren…');
-      const s = await GH.controleer();
-      if (s.fout) throw new Error(s.fout);
-      if (!s.beschikbaar) { melding(`Je hebt al de nieuwste versie (${huidig.version}). Zonder nieuw versienummer: Geforceerd bijwerken onder Ontwikkelaar.`); return; }
+      const { update } = await chrome.storage.local.get('update');
+      if (!update?.beschikbaar) { melding(`Je hebt al de nieuwste versie (${huidig.version}).`); return; }
     }
-    const tak = await GH.tak();
+    const tak = GH.TAK;
     melding(`Laatste versie van ${tak} opvragen…`);
     const sha = (await (await GH.api(`/commits/${encodeURIComponent(tak)}`, 'application/vnd.github.sha')).text()).trim();
     const boom = await (await GH.api(`/git/trees/${sha}?recursive=1`)).json();
@@ -91,20 +89,16 @@
 
   async function toon() {
     map = (await ExtMap.lees()) || null;
-    const { update } = await chrome.storage.local.get('update');
+    const { update, bijgewerkt } = await chrome.storage.local.get(['update', 'bijgewerkt']);
     const s = $('bw-status');
     if (!update) s.textContent = `Versie ${huidig.version}. Nog niet gecontroleerd.`;
     else if (update.fout) s.textContent = `Versie ${huidig.version}. Controleren lukte niet: ${update.fout}.`;
     else if (update.beschikbaar) s.textContent = `Versie ${update.laatste} staat klaar (je hebt ${huidig.version}).`;
     else s.textContent = `Je hebt de nieuwste versie (${huidig.version}).`;
     if (update?.tijd) s.textContent += ` Gecontroleerd: ${new Date(update.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.`;
-    $('bw-nu').textContent = update?.beschikbaar ? `Nu bijwerken naar ${update.laatste}` : 'Nu bijwerken';
-    $('bw-nu').classList.toggle('opvallend', !!update?.beschikbaar);
-    const { ghTak, bijgewerkt } = await chrome.storage.local.get(['ghTak', 'bijgewerkt']);
-    $('bw-tak').placeholder = GH.TAK;
-    if (document.activeElement !== $('bw-tak')) $('bw-tak').value = ghTak || '';
+    $('bw-doe').textContent = update?.beschikbaar ? `Bijwerken naar ${update.laatste}` : 'Controleren';
+    $('bw-doe').classList.toggle('opvallend', !!update?.beschikbaar);
     $('bw-laatst').textContent = bijgewerkt?.commit ? `Laatst bijgewerkt: ${bijgewerkt.tak} ${bijgewerkt.commit.slice(0, 7)}, ${new Date(bijgewerkt.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
-    if (ghTak && ghTak !== GH.TAK) $('bw-dev').open = true;
     $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap gekozen.';
     $('bw-kies').textContent = map ? 'Andere map kiezen' : 'Extensiemap kiezen';
     $('bw-vergeet').hidden = !map;
@@ -112,27 +106,22 @@
   }
 
   const knop = (id, f) => $(id).addEventListener('click', async () => {
-    $(id).disabled = true;
+    const knoppen = ['bw-doe', 'bw-forceer'].map((k) => $(k));
+    knoppen.forEach((b) => { b.disabled = true; });
     try { await f(); } catch (e) { melding(e.message, true); }
-    $(id).disabled = false;
+    knoppen.forEach((b) => { b.disabled = false; });
     toon();
   });
 
-  knop('bw-nu', () => bijwerken(false));
-  knop('bw-forceer', () => bijwerken(true));
-  knop('bw-tak-opslaan', async () => {
-    const t = $('bw-tak').value.trim();
-    if (t && t !== GH.TAK) await chrome.storage.local.set({ ghTak: t });
-    else await chrome.storage.local.remove('ghTak');
-    melding(`Tak: ${t || GH.TAK}. Controleren…`);
-    const s = await GH.controleer();
-    melding(s.fout ? '' : `Tak ${t || GH.TAK} gevonden, versie ${s.laatste}.`);
-  });
-  knop('bw-controleer', async () => {
+  knop('bw-doe', async () => {
+    const { update } = await chrome.storage.local.get('update');
+    if (update?.beschikbaar) { await bijwerken(false); return; }
     melding('Controleren…');
     const s = await GH.controleer();
-    melding(s.fout ? '' : s.beschikbaar ? `Versie ${s.laatste} staat klaar.` : 'Geen nieuwere versie.');
+    if (s.fout) throw new Error(s.fout);
+    melding(s.beschikbaar ? `Versie ${s.laatste} staat klaar.` : `Je hebt de nieuwste versie (${huidig.version}).`);
   });
+  knop('bw-forceer', () => bijwerken(true));
   knop('bw-kies', async () => {
     let dir;
     try { dir = await ExtMap.kies(); }

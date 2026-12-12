@@ -15,14 +15,14 @@ Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal 
 
 ## Bijwerken
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan
-krijgt het icoon een oranje ↑ en klik je in het zijpaneel op **Nu bijwerken**: de gewijzigde bestanden worden in
-je extensiemap geschreven en de extensie herlaadt zichzelf. **Herlaad daarna je Simulise-tabbladen**: een open
-tabblad houdt de oude versie tot je het herlaadt. Chrome vraagt bij een update soms opnieuw om toestemming voor de
-map (één klik). De repo is openbaar, er is geen GitHub-account of token nodig.
+krijgt het icoon een oranje ↑. In het zijpaneel bij **Bijwerken** klik je op **Controleren**; vindt hij een nieuwe
+versie, dan wordt die knop **Bijwerken naar <versie>** en schrijft hij de gewijzigde bestanden in je extensiemap.
+Daarna herlaadt de extensie zichzelf. **Herlaad daarna je Simulise-tabbladen**: een open tabblad houdt de oude
+versie tot je het herlaadt. Chrome vraagt bij een update soms opnieuw om toestemming voor de map (één klik).
+De repo is openbaar, er is geen GitHub-account of token nodig.
 
-Tijdens het ontwikkelen (zijpaneel > Bijwerken > Ontwikkelaar):
-- **Geforceerd bijwerken** haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer, en herlaadt.
-- **Tak**: kies een andere tak dan `main` om die uit te proberen. Leeg = `main`.
+**Geforceerd bijwerken** staat altijd naast die knop: het haalt alles op wat afwijkt van GitHub, ook zonder nieuw
+versienummer, en herlaadt de extensie (handig tijdens het ontwikkelen).
 
 Er wordt nooit iets verwijderd: een bestand dat uit de repo is gehaald blijft in je map staan.
 Met git kan het ook: `git pull` en dan ↻ bij de extensie in `chrome://extensions`.
@@ -74,7 +74,7 @@ Modules gebruiken dat via `Ext.gql(naam, query, variabelen)`.
 3. Zet het bestand in `manifest.json` bij `content_scripts`, vóór `start.js`.
 
 Het zijpaneel toont de schakelaar dan vanzelf. Verhoog het versienummer in `manifest.json`, anders ziet
-"Nu bijwerken" de wijziging niet (Geforceerd bijwerken wel).
+de controle op updates de wijziging niet (Geforceerd bijwerken wel).
 
 ## Testen
 ```

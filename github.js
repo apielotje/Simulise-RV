@@ -6,9 +6,7 @@
  */
 globalThis.GH = {
   REPO: 'apielotje/Simulise-RV',
-  TAK: 'main',   // standaard; in het zijpaneel (Ontwikkelaar) kun je een andere tak kiezen
-
-  async tak() { return (await chrome.storage.local.get('ghTak')).ghTak || GH.TAK; },
+  TAK: 'main',
 
   async haal(url, accept) {
     let r;
@@ -40,7 +38,7 @@ globalThis.GH = {
     const huidig = chrome.runtime.getManifest().version;
     let status;
     try {
-      const tak = await GH.tak();
+      const tak = GH.TAK;
       const m = JSON.parse(await (await GH.raw(tak, 'manifest.json')).text());
       status = { laatste: m.version, beschikbaar: GH.nieuwer(m.version, huidig), tak };
     } catch (e) {

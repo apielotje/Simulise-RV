@@ -755,8 +755,11 @@ const GROEPEN = [
   await pn.goto(`chrome-extension://${id}/paneel.html`);
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
+  await pn.evaluate(() => chrome.storage.local.remove('update'));
+  await pn.waitForFunction(() => document.getElementById('bw-doe').textContent === 'Controleren', null, { timeout: 3000 }).catch(() => {});
   ghVragen.length = 0;
-  await pn.click('#bw-controleer');
+  check((await tekstVan('#bw-doe')) === 'Controleren', 'knop begint met Controleren');
+  await pn.click('#bw-doe');
   check(await wachtOp('#bw-map', 'Simulise-RV-main'), 'zijpaneel kent de map van de welkomstpagina');
   await pn.locator('#bw-instellen').evaluate((d) => { d.open = true; });
   await pn.click('#bw-vergeet');
@@ -764,9 +767,9 @@ const GROEPEN = [
   check(await wachtOp('#bw-status', 'Versie 9.9.9 staat klaar'), 'zonder token: nieuwe versie gevonden');
   check(ghVragen.length === 1 && ghVragen[0] === 'raw main manifest.json', 'controleren gebruikt de API niet (geen grens van 60 per uur)');
   check((await pn.evaluate(() => chrome.action.getBadgeText({}))) === '↑', 'badge op het icoon bij een nieuwe versie');
-  check((await tekstVan('#bw-nu')) === 'Nu bijwerken naar 9.9.9', 'knop noemt de nieuwe versie');
+  check((await tekstVan('#bw-doe')) === 'Bijwerken naar 9.9.9', 'knop wordt pas bijwerken als er iets gevonden is');
 
-  await pn.click('#bw-nu');
+  await pn.click('#bw-doe');
   check(await wachtOp('#bw-melding', 'Kies eerst de extensiemap'), 'zonder map: vraagt om de map');
 
   // Een "extensiemap" in de opslag van de browser (OPFS), met hetzelfde soort handle als het kiesvenster geeft.
@@ -789,7 +792,7 @@ const GROEPEN = [
 
   await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.2.0' }), 'README.md': 'zelfde' });
   ghVragen.length = 0;
-  await pn.click('#bw-nu');
+  await pn.click('#bw-doe');
   check(await herladen(), 'bijwerken eindigt met herladen van de extensie');
   check(JSON.parse(await leesMap('ext', 'manifest.json')).version === '9.9.9', 'manifest.json bijgewerkt naar 9.9.9');
   check((await leesMap('ext', 'modules/nieuw.js')) === '// nieuw', 'nieuw bestand in een submap geschreven');
@@ -797,25 +800,20 @@ const GROEPEN = [
   check(ghVragen.filter((v) => v.startsWith('api ')).length === 2, `bijwerken gebruikt de API maar twee keer (${ghVragen.filter((v) => v.startsWith('api ')).length})`);
   check(ghVragen.includes('raw sha-main modules/nieuw.js'), 'bestanden worden opgehaald bij de commit, niet bij de tak');
 
-  // Andere tak, met een lager versienummer: gewoon bijwerken doet niets, geforceerd wel.
-  await pn.locator('#bw-dev').evaluate((d) => { d.open = true; });
-  await pn.fill('#bw-tak', 'proef');
-  await pn.click('#bw-tak-opslaan');
-  check(await wachtOp('#bw-melding', 'Tak proef gevonden, versie 0.0.1'), 'andere tak kiezen');
-  await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.2.0' }), 'README.md': 'zelfde' });
-  await pn.click('#bw-nu');
-  check(await wachtOp('#bw-melding', 'Je hebt al de nieuwste versie'), 'Nu bijwerken zonder hoger versienummer: niets gedaan');
-  check((await leesMap('ext', 'proef.js')) === null, 'en niets geschreven');
+  // Geforceerd: ook zonder nieuw versienummer worden ontbrekende bestanden opgehaald.
+  await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '9.9.9' }), 'README.md': 'zelfde' });
+  await pn.evaluate(() => chrome.storage.local.set({ update: { laatste: '9.9.9', beschikbaar: false, tijd: Date.now() } }));
+  await pn.waitForFunction(() => document.getElementById('bw-doe').textContent === 'Controleren', null, { timeout: 3000 }).catch(() => {});
   await pn.click('#bw-forceer');
   check(await herladen(), 'geforceerd bijwerken herlaadt de extensie');
-  check((await leesMap('ext', 'proef.js')) === '// proef', 'geforceerd bijwerken haalt de bestanden van de tak op');
-  check(await wachtOp('#bw-laatst', 'proef sha-pro'), 'paneel toont tak en commit van de laatste update');
+  check((await leesMap('ext', 'modules/nieuw.js')) === '// nieuw', 'geforceerd bijwerken haalt ontbrekende bestanden op');
+  check(await wachtOp('#bw-laatst', 'main sha-'), 'paneel toont commit van de laatste update');
 
   // Verkeerde map: niets schrijven.
   await maakMap('ander', { 'manifest.json': JSON.stringify({ name: 'Iets anders', version: '1.0.0' }) });
   await pn.click('#bw-forceer');
   check(await wachtOp('#bw-melding', 'andere extensie'), 'verkeerde map: geweigerd');
-  check((await leesMap('ander', 'proef.js')) === null, 'en niets geschreven in die map');
+  check((await leesMap('ander', 'modules/nieuw.js')) === null, 'en niets geschreven in die map');
 
   await ctx.close();
   console.log(fouten ? `\n${fouten} fout(en)` : '\nAlles goed');

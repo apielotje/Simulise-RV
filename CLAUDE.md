@@ -123,14 +123,15 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `bijwerken.js` + `github.js`: bijwerken vanaf deze openbare repo
   zonder token. Versie en bestanden via raw.githubusercontent.com (geen grens), de API alleen voor commit en
   bestandslijst (2 vragen per update; zonder token 60 per uur per internetadres, collega's delen dat op school).
-  Tak in chrome.storage.local `ghTak`. De extensiemap (map.js, `ExtMap`, handle in IndexedDB `simulise-rv`) kies je
-  op `welkom.html`, die background.js alleen bij reason 'install' opent; of later in het zijpaneel.
+  Tak is altijd `main`. In het zijpaneel: één knop die eerst controleert en pas daarna bijwerkt als er een hogere
+  versie is; daarnaast Geforceerd bijwerken (altijd zichtbaar). De extensiemap (map.js, `ExtMap`, handle in IndexedDB
+  `simulise-rv`) kies je op `welkom.html`, die background.js alleen bij reason 'install' opent; of later in het zijpaneel.
 - De repo is openbaar: nooit tokens, wachtwoorden of studentgegevens committen.
 - `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub
 
 ## Regels
 - **Elke wijziging aan de extensie (js, html, css, manifest) die naar main gaat: versie in manifest.json ophogen**,
-  anders ziet "Nu bijwerken" hem niet. Alleen documentatie of `tools/` gewijzigd (README.md, CLAUDE.md, test.js): niet ophogen.
+  anders ziet de controle hem niet. Alleen documentatie of `tools/` gewijzigd (README.md, CLAUDE.md, test.js): niet ophogen.
   Fix of kleine aanpassing (tekst, kleur, selector): laatste getal omhoog (0.6.0 → 0.6.1). Iets nieuws (module, functie):
   middelste getal omhoog en laatste op 0 (0.6.1 → 0.7.0). `GH.nieuwer` vergelijkt per getal, dus 0.6.10 > 0.6.9.
 - Voor elke push: `node tools/test.js` (in deze cloud: `NODE_PATH=$(npm root -g) node tools/test.js`).

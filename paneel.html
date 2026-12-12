@@ -37,8 +37,8 @@
     #bw-melding.fout { color: var(--fout); }
     details { margin-top: 12px; border-top: 1px solid var(--rand); padding-top: 8px; }
     summary { cursor: pointer; color: var(--tekst-2); }
-    input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 4px 0; border: 1px solid var(--rand-2); border-radius: 6px; background: Field; color: FieldText; }
     .rij { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    #bw-forceer-uitleg { margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -48,24 +48,16 @@
   <section id="bijwerken">
     <h2>Bijwerken</h2>
     <p id="bw-status"></p>
-    <div class="rij"><button id="bw-nu">Nu bijwerken</button><button id="bw-controleer">Controleren</button></div>
+    <div class="rij"><button id="bw-doe">Controleren</button><button id="bw-forceer">Geforceerd bijwerken</button></div>
+    <small id="bw-forceer-uitleg">Geforceerd bijwerken haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer.</small>
     <p id="bw-melding" role="status"></p>
+    <p id="bw-laatst"></p>
     <details id="bw-instellen">
       <summary>Instellen</summary>
       <p><b>Extensiemap</b></p>
       <small>Eén keer kiezen: de map met manifest.json die je in chrome://extensions hebt geladen. Daarna kan de extensie zichzelf bijwerken.</small>
       <p id="bw-map"></p>
       <div class="rij"><button id="bw-kies">Extensiemap kiezen</button><button id="bw-vergeet">Vergeten</button></div>
-    </details>
-    <details id="bw-dev">
-      <summary>Ontwikkelaar</summary>
-      <p><button id="bw-forceer">Geforceerd bijwerken</button></p>
-      <small>Haalt alles op wat afwijkt van GitHub, ook zonder nieuw versienummer, en herlaadt de extensie.</small>
-      <p><b>Tak</b></p>
-      <small>Leeg laten voor main. Vul een andere tak in om die uit te proberen (geldt ook voor de controle op updates).</small>
-      <input type="text" id="bw-tak" autocomplete="off" spellcheck="false">
-      <button id="bw-tak-opslaan">Tak opslaan</button>
-      <p id="bw-laatst"></p>
     </details>
   </section>
 
