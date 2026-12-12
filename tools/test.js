@@ -96,13 +96,13 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   </script></body></html>`;
 
 // Nagebootst bekijkscherm: links de lijst met studenten (.review-group-panel .groups-table > a.item), afgerond = vinkje.
-const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); }</style></head><body><section id="content">
+const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); } .review-group-panel .groups-table > .item { display: flex; flex-direction: row; }</style></head><body><section id="content">
   <header class="header header-md bg-white" style="height:54px"><div class="header-title"><p class="header-text"><span class="header-text-first-item"><i class="fal fa-user"></i> Anna van Dijk</span></p></div></header>
-  <div class="review-group-panel"><div class="groups-table">
-    <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status" data-original-title="Afgerond"><i class="fal fa-fw fa-check"></i></div></a>
-    <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><img class="avatar"></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
+  <div class="review-group-panel expanded"><div class="groups-table">
+    <a id="li-vol" class="item" href="/@s1/assignment/a1/view"><div class="usercard"><div class="user-name">Bram de Vries</div></div><div class="bg-backport-success user-status" data-original-title="Afgerond"><i class="fal fa-fw fa-check"></i></div></a>
+    <a id="li-weinig" class="item" href="/@s2/assignment/a2/view"><div class="usercard"><div class="user-name">Charlie Bakker</div></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></a>
     <div id="li-nu" class="selected item"><div class="usercard"><div class="user-name selected">Anna van Dijk</div></div><div class="bg-backport-success user-status"><i class="fal fa-fw fa-check"></i></div></div>
-    <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><img class="avatar"></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
+    <a id="li-open" class="item" href="/@s2/assignment/a4/view"><div class="usercard"><div class="user-name">Dirk Jansen</div></div><div class="user-status"><i class="fal fa-fw fa-exclamation-circle"></i></div></a>
   </div></div>
   <div class="flex-column" style="display:flex;flex-direction:column"><div class="full-width-wrapper"><div class="width-filling-header" style="height:250px">
     <div class="assignment-details"><h1>Meetmoment RV Engels M1</h1><div class="d-flex"><div id="meer-inst" class="badge-pill background-brand-success button text-white px-4 cursor-pointer">Meer instellingen bekijken</div></div></div></div></div>
@@ -286,10 +286,11 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 12, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 13, 'zijpaneel toont een schakelaar per module');
   check((await paneel.locator('#lijst details.ext-groep > summary').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
   const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
   check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');
+  await paneel.locator('#lijst details.ext-groep > summary', { hasText: 'Algemene interface' }).click();
   await hulp.check();
   await page.waitForTimeout(500);
   check(!(await page.locator('a.support-button').isVisible()), 'aanzetten in het zijpaneel verbergt de hulpknop weer');
@@ -470,6 +471,22 @@ const GROEPEN = [
   check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'), s = getComputedStyle(e), st = getComputedStyle(document.querySelector('#li-nu .user-status'));
     return e.textContent.trim() === 'Anna van Dijk' && !e.hasAttribute('data-ext-kort') && s.textOverflow === 'ellipsis' && s.whiteSpace === 'nowrap'
       && s.overflow === 'hidden' && s.maxWidth === '100px' && parseFloat(st.width) === 28; }), 'compact: volledige naam, met CSS afgekapt, statusvakje smaller');
+
+  // ---------- Sorteren van de studentenlijst ----------
+  await bk.waitForFunction(() => document.querySelector('.ext-sorteer'), null, { timeout: 5000 }).catch(() => {});
+  await bk.waitForTimeout(200);
+  const sortVolgorde = () => bk.evaluate(() => [...document.querySelectorAll('.review-group-panel .groups-table > .item')]
+    .sort((a, b) => (+getComputedStyle(a).order || 0) - (+getComputedStyle(b).order || 0)).map((e) => e.id));
+  check(JSON.stringify(await sortVolgorde()) === '["li-weinig","li-nu","li-open","li-vol"]', `sorteren: standaard op achternaam (${JSON.stringify(await sortVolgorde())})`);
+  await bk.selectOption('.ext-sorteer select', 'voornaam');
+  await bk.waitForTimeout(100);
+  check(JSON.stringify(await sortVolgorde()) === '["li-nu","li-vol","li-weinig","li-open"]', `sorteren: op voornaam (${JSON.stringify(await sortVolgorde())})`);
+  await bk.selectOption('.ext-sorteer select', 'status');
+  await bk.waitForTimeout(100);
+  check(JSON.stringify(await sortVolgorde()) === '["li-vol","li-nu","li-weinig","li-open"]', `sorteren: op status/beoordeling (${JSON.stringify(await sortVolgorde())})`);
+  await bk.click('.ext-sorteer button');
+  await bk.waitForTimeout(100);
+  check(JSON.stringify(await sortVolgorde()) === '["li-open","li-weinig","li-nu","li-vol"]', `sorteren: richting omkeren (${JSON.stringify(await sortVolgorde())})`);
   await bk.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.querySelector('.kaart'), null, { timeout: 5000 }).catch(() => {});
   const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });
@@ -751,7 +768,9 @@ const GROEPEN = [
   check(!(await zichtbaar('rij-m')), 'module weer aan: de onthouden stand komt terug');
   await op.close();
 
-  // ---------- Bijwerken vanaf GitHub ----------
+  // ---------- Zijpaneel: groepen, subgroepen en tellers ----------
+  await sw.evaluate(() => chrome.storage.local.remove('paneelOpen'));
+  await sw.evaluate(() => chrome.storage.sync.set({ compact: true, inklappen: true, filterbalk: true, leerlijnen: true, deadlineVolgorde: true, rapport: true, naarOnder: true, checklist: true, teruggeven: true }));
   const pn = await ctx.newPage();
   pn.on('pageerror', (e) => check(false, `scriptfout in het paneel: ${e.message}`));
   await pn.goto(`chrome-extension://${id}/paneel.html`);
@@ -759,13 +778,39 @@ const GROEPEN = [
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
   const groepen = pn.locator('#lijst details.ext-groep');
   check(await groepen.count() === 3, 'zijpaneel: drie inklapbare secties');
+  check(await pn.locator('#lijst details.ext-subgroep').count() === 2, 'zijpaneel: Beoordelen heeft twee submenu\'s');
+  check(await pn.evaluate(() => [...document.querySelectorAll('#lijst details')].every((d) => !d.open)), 'zijpaneel: standaard alles ingeklapt');
+  check(await pn.evaluate(() => [...document.querySelectorAll('#lijst details')].every((d) => {
+    const tel = d.querySelector(':scope > summary .ext-tel')?.textContent;
+    const vakken = d.querySelectorAll('input[type=checkbox]');
+    return tel === `${[...vakken].filter((v) => v.checked).length}/${vakken.length}`;
+  })), 'zijpaneel: teller per categorie klopt');
   await pn.locator('#lijst details.ext-groep > summary').first().click();
-  check(await pn.evaluate(() => !document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt in');
+  check(await pn.evaluate(() => document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt open');
   await pn.waitForTimeout(100);
-  const dichtGroep = await pn.evaluate(() => chrome.storage.local.get('paneelDicht').then((x) => x.paneelDicht));
-  check(dichtGroep?.interface === true, 'zijpaneel: ingeklapte sectie onthouden');
+  const openGroep = await pn.evaluate(() => chrome.storage.local.get('paneelOpen').then((x) => x.paneelOpen));
+  check(openGroep?.['g:interface'] === true, 'zijpaneel: uitgeklapte sectie onthouden');
   await pn.locator('#lijst details.ext-groep > summary').first().click();
-  check(await pn.evaluate(() => document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt weer uit');
+  check(await pn.evaluate(() => !document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt weer in');
+  // Submenu openen en een module aan/uitzetten: de tellers van submenu en groep veranderen mee.
+  await pn.evaluate(() => {
+    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Beoordelen'));
+    g.open = true;
+    g.querySelector(':scope > .ext-groep-inhoud > details.ext-subgroep').open = true;
+  });
+  const telVan = () => pn.evaluate(() => {
+    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Beoordelen'));
+    return g.querySelector(':scope > summary .ext-tel').textContent;
+  });
+  const voorTel = await telVan();
+  const eersteVak = pn.locator('#lijst details.ext-subgroep input[type=checkbox]').first();
+  await eersteVak.click();
+  await pn.waitForTimeout(100);
+  const naTel = await telVan();
+  check(voorTel !== naTel, 'zijpaneel: teller verandert als je een module aan- of uitzet');
+  await eersteVak.click();
+  await pn.waitForTimeout(100);
+  check(await telVan() === voorTel, 'zijpaneel: teller telt terug');
   await pn.evaluate(() => chrome.storage.local.remove('update'));
   await pn.waitForFunction(() => document.getElementById('bw-doe').textContent === 'Controleren', null, { timeout: 3000 }).catch(() => {});
   ghVragen.length = 0;
@@ -801,10 +846,15 @@ const GROEPEN = [
   }, [naam, pad]).catch(() => null);
   const herladen = () => pn.waitForFunction(() => document.documentElement.dataset.herladen === 'ja', null, { timeout: 8000 }).then(() => true, () => false);
 
+  await pn.waitForFunction(() => chrome.storage.local.get('simuliseTabs').then((x) => Array.isArray(x.simuliseTabs) && x.simuliseTabs.length), null, { timeout: 3000 }).catch(() => {});
+  const tabsOpslag = await pn.evaluate(() => chrome.storage.local.get('simuliseTabs').then((x) => x.simuliseTabs));
+  check(Array.isArray(tabsOpslag) && tabsOpslag.length > 0 && tabsOpslag.every(Number.isInteger), 'achtergrond onthoudt Simulise-tabs voor verversen na update');
+
   await maakMap('ext', { 'manifest.json': JSON.stringify({ name: 'Simulise RV', version: '0.2.0' }), 'README.md': 'zelfde' });
   ghVragen.length = 0;
   await pn.click('#bw-doe');
   check(await herladen(), 'bijwerken eindigt met herladen van de extensie');
+  check((await pn.evaluate(() => chrome.storage.local.get('herlaadTabs'))).herlaadTabs === true, 'na bijwerken worden de Simulise-tabs ververst');
   check(JSON.parse(await leesMap('ext', 'manifest.json')).version === '9.9.9', 'manifest.json bijgewerkt naar 9.9.9');
   check((await leesMap('ext', 'modules/nieuw.js')) === '// nieuw', 'nieuw bestand in een submap geschreven');
   check(!ghVragen.some((v) => v.endsWith(' README.md')), 'ongewijzigd bestand niet opnieuw gedownload');

@@ -76,8 +76,8 @@
       melding(`Schrijven: ${n + 1} van ${nieuw.length}`);
       await schrijf(map, f.pad, f.data);
     }
-    melding(`${nieuw.length} bestand(en) bijgewerkt vanaf ${tak} (${sha.slice(0, 7)}). Extensie herladen… Herlaad daarna je Simulise-tabbladen.`);
-    await chrome.storage.local.set({ bijgewerkt: { tijd: Date.now(), bestanden: nieuw.length, tak, commit: sha } });
+    melding(`${nieuw.length} bestand(en) bijgewerkt vanaf ${tak} (${sha.slice(0, 7)}). Extensie herladen; je Simulise-tabbladen worden daarna ververst…`);
+    await chrome.storage.local.set({ bijgewerkt: { tijd: Date.now(), bestanden: nieuw.length, tak, commit: sha }, herlaadTabs: true });
     setTimeout(() => Bijwerken.herlaad(), 1500);
   }
 

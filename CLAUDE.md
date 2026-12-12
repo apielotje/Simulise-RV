@@ -77,6 +77,10 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   tabbladen en het pijltje staan als pillen op de balk (wens gebruiker), zie `plaats()`.
   chrome.storage.local `checklist` { id: { t, s, v, f } },
   s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
+- `modules/sorteer.js`: sorteerbalk boven de studentenlijst op /assignment/<id>/view|review (alleen als de lijst
+  uitgeklapt is): achternaam (standaard), voornaam of status/beoordeling, met richtingknop. Volgorde via CSS `order`
+  op de items (de lijst is daarvoor een flex-kolom); status uit `data-ext-ll` (vol/bijna/deels/weinig/geen, van
+  leerlijnen) of anders het statusicoon. Keuze in chrome.storage.local `sorteerKeuze`, zonder namen.
 - `modules/compact.js`: vooral CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
@@ -117,7 +121,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Scrollpositie van #scrollable-page-wrapper gaat via sessionStorage `extScroll` mee over het herladen (wens gebruiker). Uit = originele formatter, listeners, marge en hoogte terug.
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen (`GROEPEN` in modules.js, `groep` per module: Beoordelen, Startscherm, Algemene interface; de in-/uitgeklapte stand staat in chrome.storage.local `paneelDicht`). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen en subgroepen (`GROEPEN` in modules.js met `subgroepen`; `groep`/`subgroep` per module: Beoordelen > Opdrachtenpagina/Beoordelscherm, Startscherm, Algemene interface). Standaard alles ingeklapt; open/dicht in chrome.storage.local `paneelOpen`; per groep en subgroep een teller met aangevinkte modules. Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
   of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
   de themakleur van Chrome is niet uit te lezen.
@@ -125,7 +129,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   zonder token. Versie en bestanden via raw.githubusercontent.com (geen grens), de API alleen voor commit en
   bestandslijst (2 vragen per update; zonder token 60 per uur per internetadres, collega's delen dat op school).
   Tak is altijd `main`. In het zijpaneel: één knop die eerst controleert en pas daarna bijwerkt als er een hogere
-  versie is; daarnaast Geforceerd bijwerken (altijd zichtbaar). De extensiemap (map.js, `ExtMap`, handle in IndexedDB
+  versie is; daarnaast Geforceerd bijwerken (altijd zichtbaar). Na het schrijven zet hij `herlaadTabs`;
+  background.js onthoudt de Simulise-tabbladen (`simuliseTabs`, alleen nummers via start.js) en ververst ze bij de
+  volgende start. De extensiemap (map.js, `ExtMap`, handle in IndexedDB
   `simulise-rv`) kies je op `welkom.html`, die background.js alleen bij reason 'install' opent; of later in het zijpaneel.
 - De repo is openbaar: nooit tokens, wachtwoorden of studentgegevens committen.
 - `tools/test.js`: test in headless Chromium met nagebootste Simulise en GitHub

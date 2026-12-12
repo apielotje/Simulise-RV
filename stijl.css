@@ -134,6 +134,17 @@ html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { widt
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }
 /* Het rondje met fa-indent onder de lijst (lijst in- of uitklappen) is niet nodig: de lijst is al smal. */
 html[data-ext-compact] .review-group-panel > .circle-button { display: none !important; }
+
+/* Module sorteren: sorteerbalk boven de studentenlijst op het bekijk- en beoordeelscherm. De lijst wordt een
+ * flex-kolom, zodat de volgorde via CSS order kan (Vue hoeft de DOM niet te herordenen). Ingeklapt (geen namen)
+ * is de balk verborgen. */
+html[data-ext-sorteer] .review-group-panel .groups-table { display: flex !important; flex-direction: column !important; }
+html[data-ext-sorteer] .review-group-panel:not(.expanded) .ext-sorteer { display: none !important; }
+html[data-ext-sorteer] .review-group-panel .ext-sorteer { display: flex; gap: 4px; align-items: center; margin: 0 0 6px; }
+html[data-ext-sorteer] .review-group-panel .ext-sorteer select { flex: 1 1 auto; min-width: 0; font: 11px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #2e3341; background: #f2f4f8; border: 1px solid #e7e6e5; border-radius: 5px; padding: 2px 4px; }
+html[data-ext-sorteer] .review-group-panel .ext-sorteer button { flex: none; width: 24px; height: 22px; padding: 0; border: 1px solid #e7e6e5;
+  border-radius: 5px; background: #f2f4f8; color: #2e3341; cursor: pointer; font-size: 12px; line-height: 1; }
 /* Kop van het bekijkscherm met scorekaart: lager (250 naar 168px), donkere overloop over de afbeelding zodat de witte
  * titel leesbaar is, links de scorekaart (#ext-ll-kop), rechts titel, labels en laatste gebeurtenis, alles links
  * uitgelijnd. Zonder scorekaart (geen leerlijnen) blijft de kop van Simulise. */

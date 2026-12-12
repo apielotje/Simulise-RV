@@ -17,9 +17,9 @@ Een eigen Chrome-extensie voor Simulise (`*.simulise.com`). Alles draait lokaal 
 De extensie kijkt elk uur op GitHub (tak `main`) of `manifest.json` een hoger versienummer heeft. Zo ja, dan
 krijgt het icoon een oranje ↑. In het zijpaneel bij **Bijwerken** klik je op **Controleren**; vindt hij een nieuwe
 versie, dan wordt die knop **Bijwerken naar <versie>** en schrijft hij de gewijzigde bestanden in je extensiemap.
-Daarna herlaadt de extensie zichzelf. **Herlaad daarna je Simulise-tabbladen**: een open tabblad houdt de oude
-versie tot je het herlaadt. Chrome vraagt bij een update soms opnieuw om toestemming voor de map (één klik).
-De repo is openbaar, er is geen GitHub-account of token nodig.
+Daarna herlaadt de extensie zichzelf en ververst hij je Simulise-tabbladen automatisch. Gebeurt dat niet (bijvoorbeeld
+omdat een tabblad net gesloten is), herlaad ze dan zelf. Chrome vraagt bij een update soms opnieuw om toestemming voor
+de map (één klik). De repo is openbaar, er is geen GitHub-account of token nodig.
 
 **Geforceerd bijwerken** staat altijd naast die knop: het haalt alles op wat afwijkt van GitHub, ook zonder nieuw
 versienummer, en herlaadt de extensie (handig tijdens het ontwikkelen).
