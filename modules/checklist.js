@@ -6,8 +6,9 @@
  *  - Feedback: Afwerking, Idee en Compleetheid elk in 3 niveaus aanklikken; Klaar zet de zinnen in het feedbackveld
  *    (gemeten: .spacing-bottom-30 met kop "Feedback" > .new-chat-item textarea, versturen doet de docent zelf).
  * Checklist alleen als er een lijst is; Feedback altijd (wens gebruiker), ook als het feedbackveld er niet (meer) is: dan
- * zet Kopiëren de zinnen op het klembord. Inklappen met het pijltje (checklistDicht). Ingeklapt hangt het venstertje als
- * een stukje van de paginakop rechts in de balk met de naam van de student (header.header-md), in plaats van los te zweven.
+ * zet Kopiëren de zinnen op het klembord. Inklappen met het pijltje (checklistDicht). Ingeklapt staan de tabbladen
+ * en het pijltje als pillen rechts op de paginakop met de naam van de student (header.header-md); de container zelf
+ * is transparant, zodat het op de balk lijkt en niet op een eigen blok.
  * Onthouden in chrome.storage.local checklist = { <id van de beoordeling>: { t, s, v: [nummers], f: { criterium: 1-3 } } }:
  * s = vingerafdruk van de lijst (verandert de lijst, dan begint het afvinken opnieuw), na 60 dagen weg. Geen namen.
  */
@@ -181,10 +182,18 @@ Ext.register({
       border: 1px solid #dfe3ea; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.14);
       width: 280px; max-height: calc(100vh - 80px); display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
     .dicht { width: auto; }
-    /* Ingeklapt rechts in de paginakop (naam van de student): zelfde hoogte en achtergrond, geen eigen kader. */
+    /* Ingeklapt rechts in de paginakop: geen eigen blok, alleen pillen op de balk. */
     :host([data-ext-in-balk]) .kaart { width: auto; height: var(--ext-kop-h); max-height: none; border: 0;
-      border-left: 1px solid #e3e6ea; border-radius: 0; box-shadow: none; }
-    :host([data-ext-in-balk]) .kop { height: 100%; padding: 0 6px; border-bottom: 0; align-items: center; }
+      border-radius: 0; box-shadow: none; background: transparent; }
+    :host([data-ext-in-balk]) .kop { height: 100%; padding: 0 8px; border-bottom: 0; align-items: center; gap: 6px; }
+    :host([data-ext-in-balk]) .tabs { gap: 6px; }
+    :host([data-ext-in-balk]) .tab { padding: 3px 9px; border-radius: 999px; background: #f2f4f8; color: #4b5563;
+      border: 1px solid #e3e6ea; box-sizing: border-box; }
+    :host([data-ext-in-balk]) .tab.aan { background: #e7ebf0; color: #2e3341; }
+    :host([data-ext-in-balk]) .tab:hover { background: #e9edf2; }
+    :host([data-ext-in-balk]) .klap { width: 24px; height: 24px; padding: 0; border-radius: 999px; background: #f2f4f8;
+      border: 1px solid #e3e6ea; color: #6b7280; align-items: center; justify-content: center; box-sizing: border-box; }
+    :host([data-ext-in-balk]) .klap:hover { background: #e9edf2; color: #2e3341; }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     .kop { display: flex; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid #eef0f4; }

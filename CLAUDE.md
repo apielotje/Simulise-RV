@@ -73,8 +73,9 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   maakt het feedbackveld leeg en zet de zinnen erin (`.spacing-bottom-30` met `h2` Feedback > `.new-chat-item textarea`, gemeten;
   geen verzendknop, versturen doet de docent zelf) met een input-event voor Vue; bij Compleetheid 1 ook wat niet is afgevinkt.
   Pijltje klapt in (`checklistDicht`), laatste tabblad `checklistTab`. Ingeklapt hangt het venstertje rechts in de
-  paginakop (`#content header.header-md`, de balk met de naam van de student): zelfde hoogte en achtergrond, geen eigen
-  kader of schaduw (wens gebruiker), zie `plaats()`. chrome.storage.local `checklist` { id: { t, s, v, f } },
+  paginakop (`#content header.header-md`, de balk met de naam van de student): de container is transparant en de
+  tabbladen en het pijltje staan als pillen op de balk (wens gebruiker), zie `plaats()`.
+  chrome.storage.local `checklist` { id: { t, s, v, f } },
   s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
 - `modules/compact.js`: vooral CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
@@ -116,7 +117,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Scrollpositie van #scrollable-page-wrapper gaat via sessionStorage `extScroll` mee over het herladen (wens gebruiker). Uit = originele formatter, listeners, marge en hoogte terug.
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen (`GROEPEN` in modules.js, `groep` per module: Beoordelen, Startscherm, Algemene interface). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen (`GROEPEN` in modules.js, `groep` per module: Beoordelen, Startscherm, Algemene interface; de in-/uitgeklapte stand staat in chrome.storage.local `paneelDicht`). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
   of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
   de themakleur van Chrome is niet uit te lezen.

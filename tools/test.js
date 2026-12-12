@@ -287,7 +287,7 @@ const GROEPEN = [
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
   check((await vakken.count()) === 12, 'zijpaneel toont een schakelaar per module');
-  check((await paneel.locator('#lijst h2').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
+  check((await paneel.locator('#lijst details.ext-groep > summary').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
   const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
   check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');
   await hulp.check();
@@ -521,11 +521,13 @@ const GROEPEN = [
   check((await cl())?.dicht === true && !(await bk.evaluate(() => document.getElementById('ext-checklist').shadowRoot.querySelector('.inhoud').offsetHeight)), 'checklist: pijltje klapt het venster in');
   const inBalk = await bk.evaluate(() => { const h = document.getElementById('ext-checklist'), k = h.shadowRoot.querySelector('.kaart');
     const b = document.querySelector('#content header.header-md').getBoundingClientRect(), r = h.getBoundingClientRect();
-    const s = getComputedStyle(k);
+    const s = getComputedStyle(k), t = getComputedStyle(k.querySelector('.tab'));
     return { attr: h.hasAttribute('data-ext-in-balk'), top: Math.round(r.top - b.top), hoogte: Math.round(r.height - b.height),
-      rechts: Math.round(r.right - b.right), rand: s.borderRadius, schaduw: s.boxShadow, onder: s.borderBottomWidth }; });
+      rechts: Math.round(r.right - b.right), rand: s.borderRadius, schaduw: s.boxShadow, onder: s.borderBottomWidth,
+      achtergrond: s.backgroundColor, tabRand: t.borderRadius, tabAchtergrond: t.backgroundColor }; });
   check(inBalk.attr && Math.abs(inBalk.top) < 2 && Math.abs(inBalk.hoogte) < 2 && Math.abs(inBalk.rechts) < 2
-    && inBalk.rand === '0px' && inBalk.schaduw === 'none' && inBalk.onder === '0px', `checklist: ingeklapt een stukje van de paginakop met de naam (${JSON.stringify(inBalk)})`);
+    && inBalk.rand === '0px' && inBalk.schaduw === 'none' && inBalk.onder === '0px' && inBalk.achtergrond === 'rgba(0, 0, 0, 0)'
+    && inBalk.tabRand === '999px' && inBalk.tabAchtergrond !== 'rgba(0, 0, 0, 0)', `checklist: ingeklapt als pillen op de paginakop, zonder eigen blok (${JSON.stringify(inBalk)})`);
   await klik('.tab[data-tab="fb"]');
   await bk.waitForTimeout(100);
   lijst = await cl();
@@ -755,6 +757,15 @@ const GROEPEN = [
   await pn.goto(`chrome-extension://${id}/paneel.html`);
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
+  const groepen = pn.locator('#lijst details.ext-groep');
+  check(await groepen.count() === 3, 'zijpaneel: drie inklapbare secties');
+  await pn.locator('#lijst details.ext-groep > summary').first().click();
+  check(await pn.evaluate(() => !document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt in');
+  await pn.waitForTimeout(100);
+  const dichtGroep = await pn.evaluate(() => chrome.storage.local.get('paneelDicht').then((x) => x.paneelDicht));
+  check(dichtGroep?.interface === true, 'zijpaneel: ingeklapte sectie onthouden');
+  await pn.locator('#lijst details.ext-groep > summary').first().click();
+  check(await pn.evaluate(() => document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt weer uit');
   await pn.evaluate(() => chrome.storage.local.remove('update'));
   await pn.waitForFunction(() => document.getElementById('bw-doe').textContent === 'Controleren', null, { timeout: 3000 }).catch(() => {});
   ghVragen.length = 0;
