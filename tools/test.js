@@ -574,7 +574,7 @@ const GROEPEN = [
   await klik('.klaar');
   await bk.waitForTimeout(200);
   const fbAlg = await bk.evaluate(() => document.getElementById('fb-veld').value);
-  check(moduleVeld === 'M02 Kunstkamer' && fbAlg === 'Onderzoek: je hebt een zeer compleet onderzoek gedaan.\nCompleetheid: niet alle onderdelen zijn ingeleverd. Dit mis ik nog: Vijf schetsen; Reflectie.\nJe was ziek op het meetmoment, neem contact op met je SLBer.\nJe hebt geen portfolio pagina ingedeeld voor M02 Kunstkamer.\nJe hebt helaas te laat ingeleverd.',
+  check(moduleVeld === 'M02 Kunstkamer' && fbAlg === 'Onderzoek: je hebt een zeer compleet onderzoek gedaan.\nCompleetheid: niet alle onderdelen zijn ingeleverd. Dit mis ik nog: Vijf schetsen; Reflectie.\nJe was ziek op het meetmoment, neem contact op met je SLBer.\nJe hebt geen portfolio pagina gekoppeld voor M02 Kunstkamer.\nJe hebt helaas te laat ingeleverd.',
     `checklist: algemene opmerkingen met module uit de titel, achter de sterren geplakt (${JSON.stringify({ moduleVeld, fbAlg })})`);
   await bk.waitForTimeout(2600);   // "Geplakt" laten terugvallen voor de volgende controles
   // Zoals docenten het vaak typen: "01 ...", zonder punt, met een losse <p> per regel en lege regels ertussen

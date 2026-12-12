@@ -36,9 +36,9 @@ const EXT_CRITERIA = [
 /* Algemene opmerkingen: los aan te vinken en achter de criteriuzinnen geplakt. Portfolio heeft een moduleveld
  * (vooraf gevuld uit de opdrachttitel, aanpasbaar) in plaats van een vaste zin. */
 const EXT_ALGEMEEN = [
-  { id: 'ziek', tekst: () => 'Je was ziek op het meetmoment, neem contact op met je SLBer.' },
-  { id: 'portfolio', tekst: (m) => `Je hebt geen portfolio pagina ingedeeld voor ${m || 'deze module'}.` },
-  { id: 'teLaat', tekst: () => 'Je hebt helaas te laat ingeleverd.' },
+  { id: 'ziek', kort: 'Ziek, neem contact op SLBer', tekst: () => 'Je was ziek op het meetmoment, neem contact op met je SLBer.' },
+  { id: 'portfolio', kort: 'Geen portfolio pagina gekoppeld', tekst: (m) => `Je hebt geen portfolio pagina gekoppeld voor ${m || 'deze module'}.` },
+  { id: 'teLaat', kort: 'Te laat ingeleverd', tekst: () => 'Je hebt helaas te laat ingeleverd.' },
 ];
 const EXT_STER = '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8 6.8 19.5l1-5.8L3.6 9.6l5.8-.8z"/>';
 
@@ -335,11 +335,11 @@ Ext.register({
         + EXT_ALGEMEEN.map((a) => {
           if (a.id === 'portfolio') {
             const on = typeof gen.portfolio === 'string';
-            return `<div class="alg"><label><input type="checkbox" data-alg="portfolio"${on ? ' checked' : ''}><span>Je hebt geen portfolio pagina ingedeeld voor</span></label>`
+            return `<div class="alg"><label><input type="checkbox" data-alg="portfolio"${on ? ' checked' : ''}><span>${esc(a.kort)}</span></label>`
               + (on ? `<input class="alg-module" data-alg-module value="${esc(gen.portfolio)}" placeholder="M02 Kunstkamer" title="Module (aanpasbaar)">` : '') + '</div>';
           }
           const on = !!gen[a.id];
-          return `<div class="alg"><label><input type="checkbox" data-alg="${a.id}"${on ? ' checked' : ''}><span>${esc(a.tekst())}</span></label></div>`;
+          return `<div class="alg"><label><input type="checkbox" data-alg="${a.id}"${on ? ' checked' : ''}><span>${esc(a.kort)}</span></label></div>`;
         }).join('')
         + `<div class="voet">${nF || nA ? `<button class="wis" data-wis="fb" title="Keuzes wissen">${prullenbak}</button>` : ''}`
         + `<button type="button" class="klaar${this.geplakt ? ' gedaan' : ''}"${nF || nA ? '' : ' disabled'} title="${veld ? 'Feedbackveld leegmaken en deze zinnen erin zetten (versturen doe je zelf)' : 'Er is hier geen feedbackveld (meer): de zinnen naar het klembord'}">`
