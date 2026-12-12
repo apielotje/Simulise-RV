@@ -3,7 +3,14 @@
 (async () => {
   const inst = await chrome.storage.sync.get(globalThis.STANDAARD);
   const lijst = document.getElementById('lijst');
-  for (const m of globalThis.MODULES) {
+  for (const g of globalThis.GROEPEN) {
+    const mods = globalThis.MODULES.filter((m) => m.groep === g.id);
+    if (!mods.length) continue;
+    const kop = document.createElement('h2');
+    kop.textContent = g.naam;
+    if (g.uitleg) { const u = document.createElement('small'); u.textContent = g.uitleg; kop.append(u); }
+    lijst.append(kop);
+  for (const m of mods) {
     const label = document.createElement('label');
     const vak = document.createElement('input');
     vak.type = 'checkbox';
@@ -16,6 +23,7 @@
     tekst.append(uitleg);
     label.append(vak, tekst);
     lijst.append(label);
+  }
   }
 })();
 

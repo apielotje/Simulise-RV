@@ -15,7 +15,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   na het ophalen van de klassen.
 - `modules/slank.js`: alleen CSS (`html[data-ext-slank]`): bovenbalk `header.header.navbar` 60 -> 40px (niet de paginakop
   `header.header-md`!), blok eronder `section.vbox > header + section` top 40px, kleinere icoontjes/avatar. Ingeklapt
-  (`body.nav-collapsed`, zijbalk 70px): logovak 70px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed).
+  (`body.nav-collapsed`, zijbalk in Simulise 70px, hier 44px, items blijven 37px hoog (wens gebruiker); knop inklappen = `aside#nav footer a.btn`, gecentreerd): logovak 44px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed).
   Ook de paginakop `#content header.header-md` (Groepen + tabs, Start + Aanpassen) 54 -> 38px; `.header-title` heeft
   min-height 54px in de cdn-CSS, blok eronder `header.header-md + section` top 38px. Avatar `.thumb-sm` margin-top -1px.
 - `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in
@@ -53,9 +53,13 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   kolommen voor iedereen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met
   `data-ext-gefilterd` tellen niet mee. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel
   (geen balken, ringen of samenvattingen). Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
+- `modules/naaronder.js`: ronde knop rechtsonder (shadow root, `.ext-naaronder`) op /assignment/<id>/view|review die
+  `section#scrollable-page-wrapper` (daar scrolt de hele pagina, gemeten) naar onderen scrolt; onderaan (< 40px) weg.
 - `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
+  Deadline verlopen (`td[data-status=DEADLINE_PAST]`, class danger, rgb(242,222,222), grijs `i.fa-clock`) wit met rood
+  klokje #d0463b (wens gebruiker).
   Ook het popupje bij een klik in het leerlijnenweb (`.education-aspect-review-modal`, 302px, popper met inline transform):
   rondjes `.education-skill-phase-circle` (16px, wit) in volgorde Niet beoordeeld (fa-ban), Nog niet aangetoond, Op koers,
   Boven verwachting (tooltips, niet in de DOM) worden altijd gekleurde bolletjes van 20px (geen tekst erin: wens gebruiker).
@@ -70,7 +74,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   terugrekenen uit de inline tint van het gekozen rondje (darkenHex = -40 per kanaal); --ext-k1.. op het popupje. Een tooltip (.tooltip) komt tussen de rondjes: tel met :nth-child(n of ...).
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in groepen (`GROEPEN` in modules.js, `groep` per module: Beoordelen, Startscherm, Algemene interface). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
   of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
   de themakleur van Chrome is niet uit te lezen.

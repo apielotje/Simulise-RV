@@ -59,9 +59,17 @@ html[data-ext-slank] header.header.navbar .nav-user .thumb-sm,
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm img { width: 22px !important; height: 22px !important; }
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm { margin-top: -1px !important; }   /* Simulise: -5px, voor 60px */
 html[data-ext-slank] header.header.navbar .nav-user .realtime-status { font-size: 13px !important; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-header { width: 70px !important; background: rgb(46, 51, 65) !important; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { width: 20px; overflow: hidden; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-header { width: 44px !important; background: rgb(46, 51, 65) !important; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { overflow: hidden; }
 html[data-ext-slank] body.nav-collapsed header.header.navbar .logo-text { display: none !important; }
+/* Ingeklapte zijbalk smaller (70 -> 44px), items houden hun hoogte (37px). De knop
+ * inklappen/uitklappen (footer a.btn, margin-left 8px) en het logo in het midden. */
+html[data-ext-slank] body.nav-collapsed aside#nav { width: 44px !important; min-width: 44px !important; max-width: 44px !important; }
+html[data-ext-slank] body.nav-collapsed aside#nav .nav > li > a > i { width: 44px !important; }
+html[data-ext-slank] body.nav-collapsed aside#nav footer a.btn { display: block !important; width: 44px !important; margin: 0 !important;
+  padding: 6px 0 !important; text-align: center; }
+html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { display: flex !important; width: 20px !important;
+  margin: 0 auto !important; padding: 0 !important; float: none !important; }
 
 /* Ook slank: de paginakop (header.header-md in #content: "Groepen / RV3A" met de tabs Community, Bestanden, ...,
  * of "Start / Aanpassen") van 54 naar 38px. Het blok eronder staat absoluut op top:54px. De titel heeft in de CSS van
@@ -79,7 +87,12 @@ html[data-ext-slank] #content header.header-md ul.nav-tabs > li > a { padding: 9
 html[data-ext-slank] #content header.header-md ul.nav-tabs .badge { font-size: 11px !important; padding: 2px 6px !important; }
 
 /* Module leerlijnen: afgeronde beoordeling gekleurd naar het deel van de leerlijnen dat gehaald is. 'vol' blijft het groen
- * van Simulise; 'deels' (de helft of meer) oranje, 'weinig' (minder dan de helft) rood. Het vinkje blijft staan. */
+ * van Simulise; 'bijna' (80% of meer) geelgroen, 'deels' (de helft of meer) oranje, 'weinig' (minder dan de helft) rood.
+ * Het vinkje blijft staan. */
+html[data-ext-leerlijnen] td[data-ext-ll="bijna"] { background-color: #eeefbd !important; }
+html[data-ext-leerlijnen] td[data-ext-ll="bijna"] a, html[data-ext-leerlijnen] td[data-ext-ll="bijna"] i { color: #80861a !important; }
+html[data-ext-leerlijnen] .item[data-ext-ll="bijna"] .user-status { background-color: #eeefbd !important; color: #80861a !important; }
+html[data-ext-leerlijnen] .item[data-ext-ll="bijna"] .user-status i { color: #80861a !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="deels"] { background-color: #fbe0bf !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="deels"] a, html[data-ext-leerlijnen] td[data-ext-ll="deels"] i { color: #c26a0a !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="weinig"] { background-color: #f6c9c4 !important; }
@@ -216,3 +229,7 @@ html[data-ext-compact] .education-aspect-review-modal > :first-child > .text-mut
 .ext-rapport-knop { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
   border: 1px solid transparent; border-radius: 4px; background: transparent; color: #98a6ad; cursor: pointer; transition: color .15s, background .15s; }
 .ext-rapport-knop:hover { color: #1aa3a3; background: rgba(26, 163, 163, .08); border-color: rgba(26, 163, 163, .25); }
+
+/* Module compact: deadline verlopen (td[data-status=DEADLINE_PAST], Simulise: lichtrood vak, grijs klokje) wit met een rood klokje. */
+html[data-ext-compact] table.table-group-assignments-overview td[data-status="DEADLINE_PAST"] { background-color: #fff !important; }
+html[data-ext-compact] table.table-group-assignments-overview td[data-status="DEADLINE_PAST"] i.fa-clock { color: #d0463b !important; }

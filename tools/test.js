@@ -120,7 +120,7 @@ const lijn = (id, naam) => ({ id: 'x' + id, aspect: { id, name: naam } });
 const oordeel = (id, naam, score, scoreName, attempt = 1, createdAt = '2026-11-01') => ({ id: 'h' + id + attempt, phase: 1, score, attempt, createdAt, scoreName, aspect: { id, name: naam, skill: { id: 's', ...W } } });
 const LEERLIJNEN = {
   a1: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 2, 'Boven verwachting'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers')] },
-  a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond')] },
+  a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
   a4: { attempts: [{ id: 'p1', number: 1 }, { id: 'p2', number: 2 }], aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')],
     aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 2), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond', 1)] },
   a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
@@ -257,7 +257,7 @@ const GROEPEN = [
   check(await page.evaluate(() => getComputedStyle(document.querySelector('header.navbar .thumb-sm')).marginTop) === '-1px', 'avatar in het midden van de lagere balk');
   await page.evaluate(() => document.body.classList.add('nav-collapsed'));
   bm = await balkMaten();
-  check(bm.logoVak === 70 && bm.kleur === 'rgb(46, 51, 65)' && bm.naam === 'none', `zijbalk ingeklapt: logovak 70px, donker, zonder naam (${JSON.stringify(bm)})`);
+  check(bm.logoVak === 44 && bm.kleur === 'rgb(46, 51, 65)' && bm.naam === 'none', `zijbalk ingeklapt: logovak 44px, donker, zonder naam (${JSON.stringify(bm)})`);
   await sw.evaluate(() => chrome.storage.sync.set({ slank: false }));
   await page.waitForTimeout(300);
   bm = await balkMaten();
@@ -275,9 +275,11 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 9, 'zijpaneel toont een schakelaar per module');
-  check(!(await vakken.nth(0).isChecked()), 'zijpaneel toont de opgeslagen stand');
-  await vakken.nth(0).check();
+  check((await vakken.count()) === 10, 'zijpaneel toont een schakelaar per module');
+  check((await paneel.locator('#lijst h2').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
+  const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
+  check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');
+  await hulp.check();
   await page.waitForTimeout(500);
   check(!(await page.locator('a.support-button').isVisible()), 'aanzetten in het zijpaneel verbergt de hulpknop weer');
 

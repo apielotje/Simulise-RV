@@ -4,7 +4,7 @@
  *
  * Simulise kleurt elke afgeronde beoordeling (td[data-status=FINISHED]) groen, ook als niet alle leerlijnen gehaald
  * zijn. Deze module haalt per afgeronde cel de beoordeling per leerlijn op en:
- *   - kleurt de cel naar het deel dat gehaald is: alles groen (zoals Simulise), de helft of meer oranje, minder rood;
+ *   - kleurt de cel naar het deel dat gehaald is: alles groen (zoals Simulise), 80% of meer geelgroen, de helft of meer oranje, minder rood;
  *   - toont bij aanwijzen een eigen venstertje met per leerlijn de fase en het niveau.
  * Gehaald = score 1 of hoger (Op koers, Boven verwachting, Behaald). Een leerlijn van de opdracht zonder beoordeling
  * telt als niet gehaald. Bij een herkansing telt de laatste poging. Een afgeronde cel zonder leerlijnen blijft zoals
@@ -115,7 +115,8 @@ Ext.register({
     if (this.uitslag.has(k.id)) return this.uitslag.get(k.id);
     const o = this.opslag[k.id];
     if (o && typeof o.t === 'number') {
-      const p = Promise.resolve(o.u ?? null);
+      const u = o.u && Array.isArray(o.u.regels) && !o.u.open ? { ...o.u, ...this.tel(o.u.regels) } : (o.u ?? null);
+      const p = Promise.resolve(u);
       this.uitslag.set(k.id, p);
       if (Date.now() - o.t > this.VERS) { this.rij.push({ k, stil: true }); this.voortgang.totaal++; this.volgende(Ext); }
       return p;
@@ -194,9 +195,16 @@ Ext.register({
         gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
     if (open) return { open: true, beoordeeld: regels.filter((r) => r.score >= 0 && !r.oud).length, totaal: regels.length, regels };
-    const gehaald = regels.filter((r) => r.gehaald).length;
-    const deel = gehaald / regels.length;
-    return { gehaald, totaal: regels.length, kleur: deel === 1 ? 'vol' : deel >= 0.5 ? 'deels' : 'weinig', regels };
+    return { ...this.tel(regels), regels };
+  },
+
+  /* Gehaald van het aantal beoordeelde leerlijnen: "Niet beoordeeld" (score -1 of geen oordeel) telt niet mee. */
+  tel(regels) {
+    const beoordeeld = regels.filter((r) => r.score >= 0);
+    const gehaald = beoordeeld.filter((r) => r.gehaald).length;
+    const totaal = beoordeeld.length;
+    const deel = totaal ? gehaald / totaal : 0;
+    return { gehaald, totaal, kleur: !totaal ? null : deel === 1 ? 'vol' : deel >= 0.8 ? 'bijna' : deel >= 0.5 ? 'deels' : 'weinig' };
   },
 
   vak() {
@@ -207,7 +215,7 @@ Ext.register({
         border: 1px solid #dfe3ea; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.14); padding: 8px 10px; min-width: 220px; max-width: 340px; }
       .kop { font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 12px; }
       .pct { font-weight: 600; padding: 0 6px; border-radius: 9px; color: #fff; }
-      .vol .pct { background: #3c9a5f; } .deels .pct { background: #e8891c; } .weinig .pct { background: #d0463b; }
+      .vol .pct { background: #3c9a5f; } .bijna .pct { background: #a5ab2a; } .deels .pct { background: #e8891c; } .weinig .pct { background: #d0463b; }
       .regel { display: grid; grid-template-columns: 10px 1fr auto; gap: 7px; align-items: center; padding: 2px 0; }
       .stip { width: 9px; height: 9px; border-radius: 50%; background: #c3c8d2; }
       .s0 .stip { background: #d0463b; } .s1 .stip { background: #3c9a5f; } .s2 .stip { background: #1f6b3d; }
@@ -243,7 +251,7 @@ Ext.register({
     if (!u) { zet(`<div class="kaart"><span class="stil">Geen leerlijnen bij deze ${open ? 'opdracht' : 'beoordeling'}</span></div>`); return; }
     const kop = u.open
       ? `<div class="kop"><span>${u.beoordeeld} van ${u.totaal} leerlijnen al beoordeeld</span></div>`
-      : `<div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span><span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span></div>`;
+      : `<div class="kop"><span>${u.gehaald} van ${u.totaal} leerlijnen gehaald</span>${u.totaal ? `<span class="pct">${Math.round((u.gehaald / u.totaal) * 100)}%</span>` : ''}</div>`;
     zet(`<div class="kaart ${u.open ? 'open' : u.kleur}">${kop}`
       + u.regels.map((r) => `<div class="regel s${r.score < 0 ? 'x' : Math.min(r.score, 2)}${r.oud ? ' oud' : ''}"><span class="stip"></span>`
         + `<span>${esc(r.naam)}${r.fase != null ? ` <span class="niveau">· fase ${esc(r.fase)}</span>` : ''}</span>`
@@ -376,8 +384,8 @@ Ext.register({
     if (!u) html = '<div class="kaart"><span class="leeg">Geen leerlijnen bij deze opdracht</span></div>';
     else {
       const telt = u.open ? u.beoordeeld : u.gehaald;
-      const pct = Math.round((telt / u.totaal) * 100);
-      const kleur = u.open ? '#2f6fde' : pct === 100 ? '#3c9a5f' : pct >= 50 ? '#e8891c' : '#d0463b';
+      const pct = u.totaal ? Math.round((telt / u.totaal) * 100) : 0;
+      const kleur = u.open ? '#2f6fde' : pct === 100 ? '#3c9a5f' : pct >= 80 ? '#a5ab2a' : pct >= 50 ? '#e8891c' : '#d0463b';
       html = `<div class="kaart"><div class="ring" style="--p:${pct};--k:${kleur}"><b>${pct}%</b></div>`
         + `<div class="rechts"><div class="titel">${telt} van ${u.totaal} leerlijnen ${u.open ? 'al beoordeeld' : 'gehaald'}</div><div class="lijnen">`
         + u.regels.map((g) => {
