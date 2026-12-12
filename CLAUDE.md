@@ -33,7 +33,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/inklappen.js`: klik op `td.divider-title` klapt de rijen tot de volgende sectie in (`data-ext-verborgen`),
   onthouden per sectienaam in chrome.storage.local `ingeklapt`. Alleen schrijven wat verandert (Ext.volg-lus).
 - `modules/leerlijnen.js`: afgeronde cellen (`td[data-status=FINISHED]`) kleuren naar deel gehaalde leerlijnen
-  (`data-ext-ll` vol/deels >= 50%/weinig; geen = gekoppeld maar niets beoordeeld: wit) en venstertje bij aanwijzen. Per cel `assignmentAssignedForUser(user: "@naam", id)`
+  (`data-ext-ll` vol/deels >= 50%/weinig; geen = gekoppeld maar niets beoordeeld: wit) en venstertje bij aanwijzen. Bij
+  hover over een rij blijft het groen van 100% (`vol`) staan; Bootstrap's table-hover maakt het anders donkerder. Per cel `assignmentAssignedForUser(user: "@naam", id)`
   met `aspects` en `aspectReviewHistory { phase score attempt createdAt scoreName aspect { id name skill { weights } } }`
   (uit de fragmenten van getUserAssignmentAspects; nooit claimIfUnclaimed). Gehaald = score >= 1; RV-beroepsleerlijnen
   -1/0/1/2 (Niet beoordeeld, Nog niet aangetoond, Op koers, Boven verwachting), BAVA 0/1. `assignedAssignments` met
@@ -78,7 +79,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/compact.js`: vooral CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
-  In de studentenlijst op het bekijk- en beoordeelscherm volledige namen (niet afgekort) die met CSS op 150px worden
+  In de studentenlijst op het bekijk- en beoordeelscherm volledige namen (niet afgekort) die met CSS op 100px worden
   afgekapt (...), statusvakje 28px breed (wens gebruiker).
   Deadline verlopen (`td[data-status=DEADLINE_PAST]`, class danger, rgb(242,222,222), grijs `i.fa-clock`) wit met rood
   klokje #d0463b (wens gebruiker).

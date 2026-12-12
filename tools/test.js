@@ -52,6 +52,8 @@ const STARTPAGINA = `<!DOCTYPE html><html><head></head><body>
 const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   .rotated-header th { height: 140px; } .rotated-header-container { width: 75px; }
   .rotated-header-content { width: 200px; transform: translateX(75px) rotate(-45deg); padding-right: 50px; line-height: 4; }
+  .success { background-color: #dff0d8; }
+  .table-hover > tbody > tr:hover > .success, .table-hover > tbody > tr > .success:hover { background-color: #d0e9c6; }
   .table-group-assignments-overview td { height: 51px; padding: 5px 10px; }
   .full-column-size > a { display: flex; height: 100%; } .td-small { display: block; }
   header.header-md { height: 54px; } header.header-md .header-title { min-height: 54px; }
@@ -62,7 +64,7 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
   <div class="row m-b"><div class="col-lg-12"><div class="input-group"><div class="selectize-control selectize-eloGroupAssignments">
     <input placeholder="Filter..."></div></div></div></div>
   <div class="row"><div class="col-lg-12"><div class="panel"><section class="panel-body">
-  <table class="table table-group-assignments-overview rotated-header"><thead><tr class="bg-white sticky top">
+  <table class="table table-hover table-group-assignments-overview rotated-header"><thead><tr class="bg-white sticky top">
     <th class="bg-white sticky left top"></th>
     <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Een</div></a></div></th>
     <th class="text-center rotated"><div class="rotated-header-container"><a><div class="rotated-header-content">Student Twee</div></a></div></th>
@@ -419,6 +421,9 @@ const GROEPEN = [
   const llVragen = vragen.filter((v) => v.naam === 'extLeerlijnen');
   check(llVragen.length === 3 && llVragen.every((v) => v.var.user.startsWith('@')), `leerlijnen: één vraag per afgeronde cel, gebruiker met @ (${llVragen.length})`);
   check(await op.evaluate(() => getComputedStyle(document.getElementById('cel-weinig')).backgroundColor) === 'rgb(246, 201, 196)', 'leerlijnen: minder dan de helft gehaald is rood');
+  await op.hover('#cel-vol');
+  await op.waitForTimeout(100);
+  check(await op.evaluate(() => getComputedStyle(document.getElementById('cel-vol')).backgroundColor) === 'rgb(223, 240, 216)', 'leerlijnen: 100% blijft groen bij hover over de rij');
   await op.hover('#cel-deels');
   await op.waitForTimeout(200);
   const llKaart = await op.evaluate(() => document.getElementById('ext-leerlijnen')?.shadowRoot?.querySelector('.kaart')?.innerText || '');
@@ -464,7 +469,7 @@ const GROEPEN = [
   check(nu.kaart === 'rgb(47, 111, 222)' && nu.naam === 'rgb(255, 255, 255)' && nu.ll === 'deels' && nu.status === 'rgb(251, 224, 191)' && nu.hoog === 26, `compact: huidige student blauw met witte naam, status in leerlijnkleur, rij 26px (${JSON.stringify(nu)})`);
   check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'), s = getComputedStyle(e), st = getComputedStyle(document.querySelector('#li-nu .user-status'));
     return e.textContent.trim() === 'Anna van Dijk' && !e.hasAttribute('data-ext-kort') && s.textOverflow === 'ellipsis' && s.whiteSpace === 'nowrap'
-      && s.overflow === 'hidden' && s.maxWidth === '150px' && parseFloat(st.width) === 28; }), 'compact: volledige naam, met CSS afgekapt, statusvakje smaller');
+      && s.overflow === 'hidden' && s.maxWidth === '100px' && parseFloat(st.width) === 28; }), 'compact: volledige naam, met CSS afgekapt, statusvakje smaller');
   await bk.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.querySelector('.kaart'), null, { timeout: 5000 }).catch(() => {});
   const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });

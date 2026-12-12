@@ -103,6 +103,11 @@ html[data-ext-leerlijnen] td[data-ext-ll="deels"] { background-color: #fbe0bf !i
 html[data-ext-leerlijnen] td[data-ext-ll="deels"] a, html[data-ext-leerlijnen] td[data-ext-ll="deels"] i { color: #c26a0a !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="weinig"] { background-color: #f6c9c4 !important; }
 html[data-ext-leerlijnen] td[data-ext-ll="weinig"] a, html[data-ext-leerlijnen] td[data-ext-ll="weinig"] i { color: #b0362c !important; }
+/* Bootstrap's table-hover maakt alle groene (.success) cellen in de rij donkerder (#d0e9c6). 100% (vol) blijft groen. */
+html[data-ext-leerlijnen] .table-group-assignments-overview.table-hover > tbody > tr:hover > td.success[data-ext-ll="vol"],
+html[data-ext-leerlijnen] .table-group-assignments-overview.table-hover > tbody > tr > td.success[data-ext-ll="vol"]:hover {
+  background-color: #dff0d8 !important;
+}
 /* Zelfde kleuren in de lijst met studenten op het beoordeelscherm (de kleur op het statusvakje). */
 html[data-ext-leerlijnen] .item[data-ext-ll="deels"] .user-status { background-color: #fbe0bf !important; color: #c26a0a !important; }
 html[data-ext-leerlijnen] .item[data-ext-ll="deels"] .user-status i { color: #c26a0a !important; }
@@ -116,12 +121,12 @@ html[data-ext-compact] .review-group-panel .groups-table > .item,
 html[data-ext-compact] .review-group-panel .groups-table > .item > * { height: 26px !important; min-height: 0 !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .usercard { padding: 2px 8px !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-name { font-size: 12.5px !important; line-height: 20px !important; height: auto !important;
-  display: block !important; max-width: 150px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  display: block !important; max-width: 100px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .avatar { width: 20px !important; height: 20px !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-status { flex: 0 0 28px !important; width: 28px !important; min-width: 0 !important; margin-left: auto !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .usercard { background: #2f6fde !important; border-color: #2f6fde !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .user-name { color: #fff !important; font-weight: 600 !important; }
-/* Volledige namen (Simulise toont ze alleen uitgeklapt), afgekapt op 150px; de lijst blijft zo smal mogelijk. */
+/* Volledige namen (Simulise toont ze alleen uitgeklapt), afgekapt op 100px; de lijst blijft zo smal mogelijk. */
 html[data-ext-compact] .review-group-panel.expanded { width: max-content !important; min-width: 0 !important; flex: none !important; }
 html[data-ext-compact] .review-group-panel.expanded > * { width: auto !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table { width: max-content !important; }
