@@ -462,7 +462,9 @@ const GROEPEN = [
   const nu = await bk.evaluate(() => { const e = document.getElementById('li-nu'); return { kaart: getComputedStyle(e.querySelector('.usercard')).backgroundColor, naam: getComputedStyle(e.querySelector('.user-name')).color,
     status: getComputedStyle(e.querySelector('.user-status')).backgroundColor, ll: e.getAttribute('data-ext-ll'), hoog: Math.round(e.getBoundingClientRect().height) }; });
   check(nu.kaart === 'rgb(47, 111, 222)' && nu.naam === 'rgb(255, 255, 255)' && nu.ll === 'deels' && nu.status === 'rgb(251, 224, 191)' && nu.hoog === 26, `compact: huidige student blauw met witte naam, status in leerlijnkleur, rij 26px (${JSON.stringify(nu)})`);
-  check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'); return e.getAttribute('data-ext-kort') === 'Anna D.' && getComputedStyle(e, '::before').content === '"Anna D."'; }), 'compact: korte naam in de lijst (voornaam + letter)');
+  check(await bk.evaluate(() => { const e = document.querySelector('#li-nu .user-name'), s = getComputedStyle(e), st = getComputedStyle(document.querySelector('#li-nu .user-status'));
+    return e.textContent.trim() === 'Anna van Dijk' && !e.hasAttribute('data-ext-kort') && s.textOverflow === 'ellipsis' && s.whiteSpace === 'nowrap'
+      && s.overflow === 'hidden' && s.maxWidth === '150px' && parseFloat(st.width) === 28; }), 'compact: volledige naam, met CSS afgekapt, statusvakje smaller');
   await bk.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.querySelector('.kaart'), null, { timeout: 5000 }).catch(() => {});
   const kopKaart = await bk.evaluate(() => { const r = document.getElementById('ext-ll-kop')?.shadowRoot; return r && { tekst: r.querySelector('.titel')?.textContent, pct: r.querySelector('.ring b')?.textContent,
     soorten: [...r.querySelectorAll('.lijn')].map((l) => l.className.replace('lijn ', '')) }; });

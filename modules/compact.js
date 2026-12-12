@@ -1,9 +1,7 @@
 /* Compacte opdrachtenpagina van een groep (/groups/school/<id>/assignments): smallere kolommen per student,
  * een lagere kop met schuine namen, lagere rijen en sectiekoppen zonder de vaste uitleg. Op het bekijk- en
- * beoordeelscherm een compacte lijst met studenten: lage rijen, korte namen, kolom zo breed als de langste naam.
- * Vooral CSS onder html[data-ext-compact] in stijl.css. Hier alleen de korte naam: voornaam en eerste letter van het
- * laatste woord ("Anna van Dijk" -> "Anna D.") in data-ext-kort op .user-name; de CSS toont die in plaats van de hele
- * naam. De tekst van Simulise blijft staan (Vue), niets wordt bewaard. Alleen schrijven als het verandert.
+ * beoordeelscherm een compacte lijst met studenten: lage rijen, volledige namen die met CSS na een vaste breedte
+ * worden afgekapt (...) en een smaller statusvakje. Vooral CSS onder html[data-ext-compact] in stijl.css.
  * Ook: het blok Omschrijving is in te klappen (klik op de kop) en staat standaard dicht; open per opdracht onthouden
  * zolang de pagina openstaat.
  * Popupje om een leerlijn te beoordelen (.education-aspect-review-modal): een klik erbuiten sluit het, via de knop van
@@ -84,15 +82,7 @@ Ext.register({
       if (m.style.getPropertyValue(`--ext-k${j + 1}`) !== w) m.style.setProperty(`--ext-k${j + 1}`, w);
     });
   },
-  kort(naam) {
-    const w = String(naam).trim().split(/\s+/).filter(Boolean);
-    return w.length < 2 ? w.join('') : `${w[0]} ${w[w.length - 1][0].toUpperCase()}.`;
-  },
   namen() {
-    for (const e of document.querySelectorAll('.review-group-panel .groups-table > .item .user-name')) {
-      const k = this.kort(e.textContent);
-      if (k && e.getAttribute('data-ext-kort') !== k) e.setAttribute('data-ext-kort', k);
-    }
     // Feedback en beoordelen (Reflecties/rubric, Beoordeling) naast elkaar: data-ext-naast op hun blok; de CSS zet de
     // container op een raster van twee kolommen waarin de rest de hele breedte neemt. Alleen als beide er zijn.
     const blokken = [...document.querySelectorAll('.review-group-panel + .flex-column > .fluid-container-max-width > div')];
@@ -120,7 +110,6 @@ Ext.register({
     document.removeEventListener('click', this.klik);
     document.removeEventListener('pointerdown', this.neer, true);
     document.removeEventListener('click', this.buitenKlik, true);
-    document.querySelectorAll('[data-ext-kort]').forEach((e) => e.removeAttribute('data-ext-kort'));
     document.querySelectorAll('[data-ext-klap]').forEach((e) => e.removeAttribute('data-ext-klap'));
     document.querySelectorAll('[data-ext-dicht]').forEach((e) => e.removeAttribute('data-ext-dicht'));
     document.querySelectorAll('[data-ext-naast]').forEach((e) => e.removeAttribute('data-ext-naast'));

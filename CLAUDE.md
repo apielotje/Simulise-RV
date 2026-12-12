@@ -75,9 +75,11 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   paginakop (`#content header.header-md`, de balk met de naam van de student): zelfde hoogte en achtergrond, geen eigen
   kader of schaduw (wens gebruiker), zie `plaats()`. chrome.storage.local `checklist` { id: { t, s, v, f } },
   s = vingerafdruk van de lijst (andere lijst = opnieuw afvinken), na 60 dagen weg. Feedback is er altijd (wens gebruiker), ook zonder feedbackveld (afgerond, niet meer te typen): dan heet Klaar "Kopiëren" en gaan de zinnen naar het klembord.
-- `modules/compact.js`: alleen CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
+- `modules/compact.js`: vooral CSS (stijl.css, `html[data-ext-compact]`) voor de opdrachtenpagina van een groep
   (`table.table-group-assignments-overview`). Simulise zet de 51px celhoogte in zijn cdn-CSS (niet uit te lezen) en
   padding-top inline, dus regels met !important. Gemeten op de echte pagina: kolom 75 -> 34px, tabel 676 -> 353px.
+  In de studentenlijst op het bekijk- en beoordeelscherm volledige namen (niet afgekort) die met CSS op 150px worden
+  afgekapt (...), statusvakje 28px breed (wens gebruiker).
   Deadline verlopen (`td[data-status=DEADLINE_PAST]`, class danger, rgb(242,222,222), grijs `i.fa-clock`) wit met rood
   klokje #d0463b (wens gebruiker).
   Ook het popupje bij een klik in het leerlijnenweb (`.education-aspect-review-modal`, 302px, popper met inline transform):
