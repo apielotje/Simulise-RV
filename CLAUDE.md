@@ -15,7 +15,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   na het ophalen van de klassen.
 - `modules/slank.js`: alleen CSS (`html[data-ext-slank]`): bovenbalk `header.header.navbar` 60 -> 40px (niet de paginakop
   `header.header-md`!), blok eronder `section.vbox > header + section` top 40px, kleinere icoontjes/avatar. Ingeklapt
-  (`body.nav-collapsed`, zijbalk in Simulise 70px, hier 44px, items blijven 37px hoog (wens gebruiker); knop inklappen = `aside#nav footer a.btn`, gecentreerd): logovak 44px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed).
+  (`body.nav-collapsed`, zijbalk in Simulise 70px, hier 44px, items blijven 37px hoog (wens gebruiker); knop inklappen = `aside#nav footer a.btn`, gecentreerd): logovak 44px donker rgb(46,51,65), `path.logo-text` weg (logo-svg 22px = 104px breed). Alleen met `aside#nav` (`:has`): de portfoliopagina (portfolio.simulise.com/@student/p/...) heeft body.nav-collapsed maar geen zijbalk.
   Ook de paginakop `#content header.header-md` (Groepen + tabs, Start + Aanpassen) 54 -> 38px; `.header-title` heeft
   min-height 54px in de cdn-CSS, blok eronder `header.header-md + section` top 38px. Avatar `.thumb-sm` margin-top -1px.
 - `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in

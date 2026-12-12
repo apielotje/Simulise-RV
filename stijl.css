@@ -50,7 +50,8 @@ html[data-ext-slank] header.header.navbar .navbar-header { height: 40px !importa
 html[data-ext-slank] header.header.navbar .navbar-brand { height: 40px !important; line-height: 40px !important;
   display: inline-flex !important; align-items: center; }
 html[data-ext-slank] header.header.navbar .navbar-brand svg { height: 22px !important; width: 104px !important; flex: none; }
-html[data-ext-slank] header.header.navbar .nav-user > li > a { padding-top: 10px !important; padding-bottom: 10px !important;
+html[data-ext-slank] header.header.navbar .nav-user > li > a,
+html[data-ext-slank] header.header.navbar ul.navbar-nav:not(.nav-user) > li > a {padding-top: 10px !important; padding-bottom: 10px !important;
   height: 40px !important; line-height: 20px !important; }
 html[data-ext-slank] header.header.navbar .nav-user > li > a > i.fa { font-size: 14px !important; }
 html[data-ext-slank] header.header.navbar .nav-user .count { top: -7px !important; margin-left: -5px !important;
@@ -59,16 +60,16 @@ html[data-ext-slank] header.header.navbar .nav-user .thumb-sm,
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm img { width: 22px !important; height: 22px !important; }
 html[data-ext-slank] header.header.navbar .nav-user .thumb-sm { margin-top: -1px !important; }   /* Simulise: -5px, voor 60px */
 html[data-ext-slank] header.header.navbar .nav-user .realtime-status { font-size: 13px !important; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-header { width: 44px !important; background: rgb(46, 51, 65) !important; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { overflow: hidden; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .logo-text { display: none !important; }
+html[data-ext-slank] body.nav-collapsed:has(aside#nav) header.header.navbar .navbar-header { width: 44px !important; background: rgb(46, 51, 65) !important; }
+html[data-ext-slank] body.nav-collapsed:has(aside#nav) header.header.navbar .navbar-brand { overflow: hidden; }
+html[data-ext-slank] body.nav-collapsed:has(aside#nav) header.header.navbar .logo-text { display: none !important; }
 /* Ingeklapte zijbalk smaller (70 -> 44px), items houden hun hoogte (37px). De knop
  * inklappen/uitklappen (footer a.btn, margin-left 8px) en het logo in het midden. */
 html[data-ext-slank] body.nav-collapsed aside#nav { width: 44px !important; min-width: 44px !important; max-width: 44px !important; }
 html[data-ext-slank] body.nav-collapsed aside#nav .nav > li > a > i { width: 44px !important; }
 html[data-ext-slank] body.nav-collapsed aside#nav footer a.btn { display: block !important; width: 44px !important; margin: 0 !important;
   padding: 6px 0 !important; text-align: center; }
-html[data-ext-slank] body.nav-collapsed header.header.navbar .navbar-brand { display: flex !important; width: 20px !important;
+html[data-ext-slank] body.nav-collapsed:has(aside#nav) header.header.navbar .navbar-brand { display: flex !important; width: 20px !important;
   margin: 0 auto !important; padding: 0 !important; float: none !important; }
 
 /* Ook slank: de paginakop (header.header-md in #content: "Groepen / RV3A" met de tabs Community, Bestanden, ...,
