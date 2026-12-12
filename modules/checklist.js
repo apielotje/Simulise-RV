@@ -30,8 +30,8 @@ const EXT_CRITERIA = [
     'Ontwerp: de uitwerking van je ontwerp(en) is sterk en verzorgd tot in de details.'] },
   { id: 'compleet', naam: 'Compleetheid', icoon: '<path d="M4 6h10M4 12h10M4 18h6M15 17l2.5 2.5L22 15"/>', zin: [
     'Compleetheid: niet alle onderdelen zijn ingeleverd.',
-    'Compleetheid: je hebt alles ingeleverd.',
-    'Compleetheid: alles is er en je hebt zelfs meer gedaan.'] },
+    'Compleetheid: alles is compleet, goed gedaan!',
+    'Compleetheid: alles is super compleet en verzorgd, goed gedaan!'] },
 ];
 /* Algemene opmerkingen: los aan te vinken en achter de criteriuzinnen geplakt. Portfolio heeft een moduleveld
  * (vooraf gevuld uit de opdrachttitel, aanpasbaar) in plaats van een vaste zin. */
