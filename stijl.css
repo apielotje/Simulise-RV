@@ -124,6 +124,9 @@ html[data-ext-compact] .review-group-panel .groups-table > .item .user-name { fo
   display: block !important; max-width: 100px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .avatar { width: 20px !important; height: 20px !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-status { flex: 0 0 28px !important; width: 28px !important; min-width: 0 !important; margin-left: auto !important; }
+/* De lijst is een flex-kolom (sorteer.js): bij een lange lijst (scrollt) krompen de rijen naar 22,5px terwijl de vakjes
+ * 26px zijn, dus overlappende (dubbele) randen boven en onder. Rijen niet laten krimpen. */
+html[data-ext-compact] .review-group-panel .groups-table > .item { flex-shrink: 0 !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .usercard { background: #2f6fde !important; border-color: #2f6fde !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .user-name { color: #fff !important; font-weight: 600 !important; }
 /* Volledige namen (Simulise toont ze alleen uitgeklapt), afgekapt op 100px; de lijst blijft zo smal mogelijk. */
