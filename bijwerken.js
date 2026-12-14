@@ -45,7 +45,7 @@
 
   /* ---------- Bijwerken ---------- */
   async function bijwerken(geforceerd = false) {
-    if (!map) throw new Error('Kies eerst de extensiemap (zie Instellen hieronder). Dat hoeft maar één keer.');
+    if (!map) throw new Error('Kies eerst de extensiemap (Instellen).');
     if (!(await ExtMap.toestemming(map))) throw new Error('Geen toestemming om in de extensiemap te schrijven.');
     await ExtMap.controleer(map);
 
@@ -91,16 +91,15 @@
     map = (await ExtMap.lees()) || null;
     const { update, bijgewerkt } = await chrome.storage.local.get(['update', 'bijgewerkt']);
     const s = $('bw-status');
-    if (!update) s.textContent = `Versie ${huidig.version}. Nog niet gecontroleerd.`;
-    else if (update.fout) s.textContent = `Versie ${huidig.version}. Controleren lukte niet: ${update.fout}.`;
-    else if (update.beschikbaar) s.textContent = `Versie ${update.laatste} staat klaar (je hebt ${huidig.version}).`;
-    else s.textContent = `Je hebt de nieuwste versie (${huidig.version}).`;
-    if (update?.tijd) s.textContent += ` Gecontroleerd: ${new Date(update.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.`;
+    if (!update) s.textContent = `Versie ${huidig.version}`;
+    else if (update.fout) s.textContent = `Versie ${huidig.version} · controleren mislukt`;
+    else if (update.beschikbaar) s.textContent = `Versie ${update.laatste} staat klaar (je hebt ${huidig.version})`;
+    else s.textContent = `Nieuwste versie (${huidig.version})`;
     $('bw-doe').textContent = update?.beschikbaar ? `Bijwerken naar ${update.laatste}` : 'Controleren';
     $('bw-doe').classList.toggle('opvallend', !!update?.beschikbaar);
     $('bw-laatst').textContent = bijgewerkt?.commit ? `Laatst bijgewerkt: ${bijgewerkt.tak} ${bijgewerkt.commit.slice(0, 7)}, ${new Date(bijgewerkt.tijd).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
-    $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap gekozen.';
-    $('bw-kies').textContent = map ? 'Andere map kiezen' : 'Extensiemap kiezen';
+    $('bw-map').textContent = map ? `Extensiemap: ${map.name}` : 'Nog geen extensiemap';
+    $('bw-kies').textContent = map ? 'Andere map' : 'Map kiezen';
     $('bw-vergeet').hidden = !map;
     if (!map) $('bw-instellen').open = true;
   }
