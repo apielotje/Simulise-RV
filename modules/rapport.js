@@ -5,7 +5,8 @@
  *     (niet geprint) een keuze "Alle studenten" of één student en een knop Printen, zodat je per student een pdf kunt
  *     bewaren voor student en ouders.
  *   - Leerlijnenoverzicht: per student en leerlijn het meest recente oordeel over alle afgeronde opdrachten, als kleur
- *     met de stap erin; de legenda onderaan legt de kleuren uit.
+ *     met de stap erin; de legenda onderaan legt de kleuren uit. Tweede blad: alle leerlijnen met alle stappen (1 t/m 5)
+ *     naast de studenten, per stap de kleur van het meest recente oordeel bij die stap.
  *
  * Alleen wat nu in de tabel staat (rijen die de eigen filterbalk verbergt tellen niet mee; ingeklapte secties wel).
  * Leerlijnen: uit leerlijnenCache als die er is, anders dezelfde vraag als modules/leerlijnen.js (alleen lezen).
@@ -308,30 +309,49 @@ Ext.register({
     return p;
   },
 
+  legenda(doc, e) {
+    const leg = e('div', 'legenda');
+    leg.append(e('strong', null, 'Legenda:'));
+    for (const [cls, tekst] of [['n-2', 'Boven verwachting'], ['n-1', 'Op koers'], ['n-0', 'Nog niet aangetoond'], ['n-geen', 'Niet beoordeeld'], ['n-niet', 'Geen gegevens']]) {
+      const item = e('span', 'legenda-item');
+      item.append(e('i', `swatch ${cls}`), doc.createTextNode(tekst));
+      leg.append(item);
+    }
+    return leg;
+  },
+
   /* Leerlijnenoverzicht: per student (rijen) en leerlijn (kolommen) het meest recente oordeel over alle afgeronde
    * opdrachten. Cel = kleur van het niveau met de stap van dat oordeel erin; de legenda onderaan legt de kleuren uit. */
   vulLeerlijnen(doc, data, ll) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const p = this.kopKlas(doc, data, 'Leerlijnenoverzicht');
-    const perStudent = data.studenten.map((st, i) => {
-      const best = new Map();
+    const perStudent = data.studenten.map(() => new Map());
+    const perStap = data.studenten.map(() => new Map());
+    let maxStap = 5;
+    data.studenten.forEach((st, i) => {
+      const best = perStudent[i];
+      const stappen = perStap[i];
       let volgorde = 0;
       for (const s of data.secties) for (const r of s.rijen) {
         volgorde++;
         const c = r.cellen[i];
         const u = c?.id ? ll.get(c.id) : null;
         for (const g of u?.regels || []) {
-          const oud = best.get(g.naam);
           const nieuw = { score: g.score, niveau: g.niveau, fase: g.fase ?? null, tijd: String(g.tijd || ''), volgorde, opdracht: r.naam };
-          const kies = !oud ? true
-            : g.score < 0 ? false
+          const kies = (oud, nw) => !oud ? true
+            : nw.score < 0 ? false
             : oud.score < 0 ? true
-            : nieuw.tijd !== oud.tijd ? nieuw.tijd > oud.tijd
-            : nieuw.volgorde >= oud.volgorde;
-          if (kies) best.set(g.naam, nieuw);
+            : nw.tijd !== oud.tijd ? nw.tijd > oud.tijd
+            : nw.volgorde >= oud.volgorde;
+          if (kies(best.get(g.naam), nieuw)) best.set(g.naam, nieuw);
+          const fase = Number(g.fase);
+          if (g.fase != null && Number.isFinite(fase) && fase >= 1) {
+            const sleutel = `${g.naam}\u0000${fase}`;
+            if (kies(stappen.get(sleutel), nieuw)) stappen.set(sleutel, nieuw);
+            maxStap = Math.max(maxStap, fase);
+          }
         }
       }
-      return best;
     });
     const lijnen = [...new Set(perStudent.flatMap((m) => [...m.keys()]))].sort((x, y) => x.localeCompare(y, 'nl', { numeric: true }));
     if (!lijnen.length) { p.append(e('p', 'leeg', 'Nog geen beoordeelde leerlijnen in deze opdrachten.')); this.balkKlas(doc, data, 'Leerlijnenoverzicht'); return; }
@@ -354,14 +374,39 @@ Ext.register({
       t.append(tr);
     });
     p.append(t);
-    const leg = e('div', 'legenda');
-    leg.append(e('strong', null, 'Legenda:'));
-    for (const [cls, tekst] of [['n-2', 'Boven verwachting'], ['n-1', 'Op koers'], ['n-0', 'Nog niet aangetoond'], ['n-geen', 'Niet beoordeeld'], ['n-niet', 'Geen gegevens']]) {
-      const item = e('span', 'legenda-item');
-      item.append(e('i', `swatch ${cls}`), doc.createTextNode(tekst));
-      leg.append(item);
+    p.append(this.legenda(doc, e));
+
+    // Tweede blad: alle leerlijnen met alle stappen naast de studenten.
+    const p2 = this.kopKlas(doc, data, 'Leerlijnen met alle stappen');
+    p2.append(e('h2', null, `Alle leerlijnen met alle stappen (1 t/m ${maxStap})`));
+    const t2 = e('table', 'klastabel stappenmatrix');
+    const hr2 = e('tr');
+    hr2.append(e('th', 'naamkop', 'Leerlijn'), e('th', 'stapkop', 'Stap'));
+    for (const st of data.studenten) hr2.append(e('th', 'nummer', st.naam));
+    t2.append(hr2);
+    for (const naam of lijnen) {
+      for (let stap = 1; stap <= maxStap; stap++) {
+        const tr = e('tr');
+        tr.dataset.extLijn = naam;
+        tr.dataset.extStap = String(stap);
+        if (stap === 1) {
+          const tdLijn = e('td', 'lijnnaam', naam);
+          tdLijn.rowSpan = maxStap;
+          tr.append(tdLijn);
+        }
+        tr.append(e('td', 'stap', `Stap ${stap}`));
+        data.studenten.forEach((st, i) => {
+          const g = perStap[i].get(`${naam}\u0000${stap}`);
+          const cls = !g ? 'stapcel n-niet' : g.score >= 2 ? 'stapcel n-2' : g.score >= 1 ? 'stapcel n-1' : g.score >= 0 ? 'stapcel n-0' : 'stapcel n-geen';
+          const td = e('td', cls, '');
+          td.title = g ? `${g.niveau}${g.opdracht ? ` · ${g.opdracht}` : ''}` : 'Geen gegevens';
+          tr.append(td);
+        });
+        t2.append(tr);
+      }
     }
-    p.append(leg);
+    p2.append(t2);
+    p2.append(this.legenda(doc, e));
     this.balkKlas(doc, data, 'Leerlijnenoverzicht');
   },
 
@@ -398,6 +443,11 @@ Ext.register({
     .klastabel td.naam { font-weight: 600; }
     .klastabel td.nummer, .klastabel th.nummer { text-align: center; }
     .klastabel td.stapcel { text-align: center; font-size: 11px; font-weight: 600; padding: 9px 4px; }
+    .klastabel.stappenmatrix { font-size: 10px; }
+    .klastabel.stappenmatrix th.stapkop { text-align: left; width: 60px; }
+    .klastabel.stappenmatrix td.lijnnaam { text-align: left; font-weight: 600; vertical-align: top; width: 24%; }
+    .klastabel.stappenmatrix td.stap { text-align: left; font-weight: 600; color: #555; white-space: nowrap; width: 60px; }
+    .klastabel.stappenmatrix td.stapcel { padding: 5px 4px; }
     .legenda { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 14px; font-size: 11px; color: #444; }
     .legenda strong { font-weight: 600; }
     .legenda-item { display: inline-flex; align-items: center; gap: 5px; }

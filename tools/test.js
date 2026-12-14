@@ -749,6 +749,19 @@ const GROEPEN = [
     `leerlijnenoverzicht: meest recente niveau (niet hoogste) met alleen kleur en stap in de cel (${JSON.stringify(lv)})`);
   check(lv.leg === 'Boven verwachting|Op koers|Nog niet aangetoond|Niet beoordeeld|Geen gegevens',
     `leerlijnenoverzicht: legenda onderaan met de kleuren (${JSON.stringify(lv.leg)})`);
+  const lv2 = await llov.evaluate(() => {
+    const cellen = (stap) => [...document.querySelector(`.stappenmatrix tr[data-ext-lijn="1. Onderzoeken"][data-ext-stap="${stap}"]`).cells]
+      .filter((c) => c.classList.contains('stapcel')).map((c) => c.className.replace('stapcel ', '')).join('|');
+    return {
+      paginas: document.querySelectorAll('.pagina').length,
+      koppen: [...document.querySelectorAll('.stappenmatrix tr:first-child th')].map((x) => x.textContent).join('|'),
+      rijen: document.querySelectorAll('.stappenmatrix tr').length,
+      een1: cellen('1'), een2: cellen('2'),
+      legenda: document.querySelectorAll('.legenda').length,
+    };
+  });
+  check(lv2.paginas === 2 && lv2.koppen === 'Leerlijn|Stap|Student Een|Student Twee' && lv2.rijen === 16 && lv2.een1 === 'n-2|n-1' && lv2.een2 === 'n-1|n-niet' && lv2.legenda === 2,
+    `leerlijnenoverzicht: tweede blad met alle leerlijnen en stappen, per stap de kleur (${JSON.stringify(lv2)})`);
   await llov.close();
 
   // ---------- Eigen filterbalk ----------

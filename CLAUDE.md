@@ -61,6 +61,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   kolommen voor iedereen. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel (geen balken,
   ringen of samenvattingen). Leerlijnenoverzicht (liggend A4): studenten x leerlijnen met per cel alleen de kleur van het
   meest recente oordeel (niet het hoogste) en de stap (fase) van dat oordeel erin; legenda onderaan legt de kleuren uit.
+  Tweede blad in hetzelfde venster: alle leerlijnen met alle stappen (1 t/m 5, of hoger als die voorkomt) naast de
+  studenten, per stap de kleur van het meest recente oordeel bij die stap.
   Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met `data-ext-gefilterd` tellen niet mee.
   Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
 - `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
