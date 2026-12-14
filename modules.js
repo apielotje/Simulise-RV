@@ -15,6 +15,7 @@ globalThis.GROEPEN = [
 globalThis.MODULES = [
   { id: 'hulpknop', groep: 'interface', naam: 'Hulpknop verbergen', uitleg: 'Verbergt de knop "Hulp nodig?"', sleutel: 'hulpknopWeg' },
   { id: 'klassen', groep: 'start', naam: 'Klassen', uitleg: 'Knoppen naar je klassen op Start', sleutel: 'klassen' },
+  { id: 'portfoliolinks', groep: 'interface', naam: 'Portfolio-links', uitleg: 'Portfolio-items op de studentpagina linken naar hun pagina', sleutel: 'portfolioLinks' },
   { id: 'compact', groep: 'overzicht', naam: 'Compacte opdrachten', uitleg: 'Compacte opdrachtenlijst en smaller beoordelscherm', sleutel: 'compact' },
   { id: 'inklappen', groep: 'overzicht', naam: 'Secties inklappen', uitleg: 'Klap secties op de opdrachtenpagina in', sleutel: 'inklappen' },
   { id: 'slank', groep: 'interface', naam: 'Slanke bovenbalk', uitleg: 'Lagere bovenbalk en paginakop', sleutel: 'slank' },
@@ -33,6 +34,7 @@ globalThis.MODULES = [
 globalThis.STANDAARD = {
   hulpknopWeg: true,
   klassen: true,
+  portfolioLinks: true,
   compact: true,
   inklappen: true,
   filterbalk: true,

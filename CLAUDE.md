@@ -25,6 +25,11 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   naast button "Aanpassen") bestaat alleen zolang het open is; Ext.volg (50 ms) zet het item erin.
 - `klassenlijst.js` (`ExtKlassen`): KLASSEN (standaard) of `klassenKeuze` uit chrome.storage.sync, id's op naam,
   klassenCache; gedeeld door klassen en filterbalk.
+- `modules/portfoliolinks.js`: op de studentpagina (`/@gebruiker`, het dashboard met het Portfolio-paneel): Simulise
+  rendert de titel en het icoon van elk portfolio-item als link zonder href (de app gebruikt `item.author.permalink`,
+  maar `author.permalink` zit niet in de vraag). Deze module haalt met dezelfde vraag als de app
+  (`dashboardTilePortfolioItems`, id = `@gebruiker` uit de link van het paneel, orderBy UPDATED_AT DESC) de
+  `permalink` per item op en zet die als href op icoon en titel. Alleen lezen; niets bewaard, alleen in geheugen.
 - `modules/filterbalk.js`: verbergt de filterbalk van Simulise (`.row:has(.selectize-eloGroupAssignments)`) en zet
   er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per module van de RV-meetmomenten.
   Alleen titels (`a.divider-plan`) als "RV26-M01-You Connect-Finishweek" / "RV24 M08 finishweek": RV + cohort, M + nr,

@@ -95,6 +95,24 @@ const OPDRACHTEN = `<!DOCTYPE html><html><head><style>
       body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) }), 300);
   </script></body></html>`;
 
+// Nagebootste studentpagina (/@leerling) met het Portfolio-paneel: titel en icoon zijn links zonder href.
+const PROFIEL = `<!DOCTYPE html><html><head></head><body><section id="content">
+  <header class="header header-md"><div class="header-title"><p class="header-text"><span class="header-text-first-item">
+    <i class="fal fa-user"></i><span>@leerling</span></span></p></div></header>
+  <div class="panel panel-default"><div class="panel-heading p-sm"><p class="h3 font-thin">
+    <a href="https://portfolio.simulise.com/@leerling"><i class="fad fa-fw fa-briefcase text-success"></i> Portfolio</a></p></div>
+    <table class="table table-striped-inverse table-v-a-m">
+      <tr><td width="20" style="padding-right: 0px;"><div class="thumb-bl avatar"><a><i class="img-icon fas fa-fw fa-file-alt"></i></a></div></td>
+        <td><a>Kunstkamer</a> <span class="block text-muted text-xs"> 14-12-2026 15:49</span></td></tr>
+      <tr><td width="20" style="padding-right: 0px;"><div class="thumb-bl avatar"><a><i class="img-icon fas fa-fw fa-file-alt"></i></a></div></td>
+        <td><a>M01 you connect</a> <span class="block text-muted text-xs"> 11-11-2026 14:24</span></td></tr>
+    </table></div>
+  <script>
+    setTimeout(() => fetch('https://api.simulise.com/graphql', { method: 'POST', credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': 'nep' },
+      body: JSON.stringify({ operationName: 'appZelf', query: 'query appZelf { viewer { id } }' }) }), 300);
+  </script></section></body></html>`;
+
 // Nagebootst bekijkscherm: links de lijst met studenten (.review-group-panel .groups-table > a.item), afgerond = vinkje.
 const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; height: 30px; background: rgb(223, 240, 216); } .review-group-panel .groups-table > .item { display: flex; flex-direction: row; }</style></head><body><section id="content">
   <header class="header header-md bg-white" style="height:54px"><div class="header-title"><p class="header-text"><span class="header-text-first-item"><i class="fal fa-user"></i> Anna van Dijk</span></p></div></header>
@@ -151,7 +169,7 @@ const GROEPEN = [
   });
   const vragen = [];
   await ctx.route('https://ma.simulise.com/**', (r) => r.fulfill({ contentType: 'text/html',
-    body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p.startsWith('/groups/school/') ? OPDRACHTEN : /\/assignment\//.test(p) ? BEKIJK : PAGINA)(new URL(r.request().url())) }));
+    body: (({ pathname: p }) => p === '/@docent' ? STARTPAGINA : p === '/@leerling' ? PROFIEL : p.startsWith('/groups/school/') ? OPDRACHTEN : /\/assignment\//.test(p) ? BEKIJK : PAGINA)(new URL(r.request().url())) }));
   await ctx.route('https://api.simulise.com/graphql', (r) => {
     const j = r.request().postDataJSON();
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'], var: j.variables });
@@ -163,6 +181,12 @@ const GROEPEN = [
            { id: 'r8', phase: 1, score: 2, title: 'Andere opdracht', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'y', attempt: 1, assignedAssignment: { id: 'a1' } }] }] : [] } } }
       : j.operationName === 'userAspectReviewDelete' ? { response: { status: { success: true, errors: [] } } }
       : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
+      : j.operationName === 'dashboardTilePortfolioItems' ? { dashboard: { id: j.variables.id,
+        posts: { data: [{ id: 'post-1', icon: 'file-alt', title: 'Kunstkamer', author: { id: 'u1', name: 'Leerling' },
+          permalink: 'https://portfolio.simulise.com/@leerling/p/kunstkamer', updatedAt: '2026-12-14T15:49:00+01:00' }], paginatorInfo: { total: 1 } },
+        pages: { data: [{ id: 'page-1', icon: 'file-alt', title: 'M01 you connect', author: { id: 'u1', name: 'Leerling' },
+          permalink: 'https://portfolio.simulise.com/@leerling/p/m01-you-connect', updatedAt: '2026-11-11T14:24:00+01:00' }], paginatorInfo: { total: 1 } },
+        canViewPortfolio: { denied: false }, portfolioPermalink: 'https://portfolio.simulise.com/@leerling' } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
   });
@@ -404,6 +428,23 @@ const GROEPEN = [
   await start.waitForTimeout(1200);
   check((await balk.count()) === 0, 'geen klassenbalk op een pagina met tegels die niet je startpagina is (zoals een studentprofiel)');
   await start.close();
+
+  // ---------- Portfolio-links op de studentpagina ----------
+  const pf = await ctx.newPage();
+  pf.on('pageerror', (e) => check(false, `scriptfout op de studentpagina: ${e.message}`));
+  await pf.goto('https://ma.simulise.com/@leerling');
+  await pf.waitForFunction(() => document.querySelector('.panel table tr td:nth-child(2) > a')?.getAttribute('href'), null, { timeout: 5000 }).catch(() => {});
+  const pfLinks = await pf.evaluate(() => [...document.querySelectorAll('.panel table tr')].map((tr) => [
+    tr.querySelector('td:nth-child(2) > a')?.getAttribute('href'), tr.querySelector('.thumb-bl.avatar > a')?.getAttribute('href')]));
+  check(JSON.stringify(pfLinks) === JSON.stringify([
+    ['https://portfolio.simulise.com/@leerling/p/kunstkamer', 'https://portfolio.simulise.com/@leerling/p/kunstkamer'],
+    ['https://portfolio.simulise.com/@leerling/p/m01-you-connect', 'https://portfolio.simulise.com/@leerling/p/m01-you-connect']]),
+    `portfolio-links: items op de studentpagina linken naar hun eigen pagina (${JSON.stringify(pfLinks)})`);
+  await sw.evaluate(() => chrome.storage.sync.set({ portfolioLinks: false }));
+  await pf.waitForFunction(() => document.querySelector('.panel table tr td:nth-child(2) > a')?.getAttribute('href') === null, null, { timeout: 5000 }).catch(() => {});
+  check(await pf.evaluate(() => document.querySelector('.panel table tr td:nth-child(2) > a')?.getAttribute('href') === null), 'portfolio-links: uit = links weer zonder href');
+  await sw.evaluate(() => chrome.storage.sync.set({ portfolioLinks: true }));
+  await pf.close();
 
   // ---------- Compacte opdrachtenpagina ----------
   const op = await ctx.newPage();
