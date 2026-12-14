@@ -19,13 +19,43 @@
     });
   }
 
-  function kop(naam, uitleg, mods) {
+  const BASIS = 'https://ma.simulise.com';
+
+  async function paginaAdres(open) {
+    if (open === 'groep') {
+      const { klassenCache } = await chrome.storage.local.get('klassenCache');
+      if (klassenCache?.lijst?.length && globalThis.ExtKlassen) {
+        for (const code of ExtKlassen.KLASSEN) {
+          const g = ExtKlassen.zoek(klassenCache.lijst, code);
+          if (g?.id) return BASIS + ExtKlassen.adres(g.id);
+        }
+      }
+      return `${BASIS}/groups`;
+    }
+    return BASIS + (open || '/');
+  }
+
+  function kop(naam, uitleg, mods, open) {
     const s = document.createElement('summary');
     s.append(document.createTextNode(`${naam} `));
     const tel = document.createElement('span');
     tel.className = 'ext-tel';
     s.append(tel);
     if (uitleg) { const u = document.createElement('small'); u.textContent = uitleg; s.append(u); }
+    if (open) {
+      const knop = document.createElement('button');
+      knop.type = 'button';
+      knop.className = 'ext-open';
+      knop.textContent = '\u2197';
+      knop.title = 'Pagina openen';
+      knop.setAttribute('aria-label', `${naam}: pagina openen`);
+      knop.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        paginaAdres(open).then((url) => chrome.tabs.create({ url }));
+      };
+      s.append(knop);
+    }
     if (mods?.length) {
       const sch = document.createElement('button');
       sch.type = 'button';
@@ -86,7 +116,7 @@
     const groep = document.createElement('details');
     groep.className = 'ext-groep';
     groep._mods = mods;
-    groep.append(kop(g.naam, g.uitleg, mods));
+    groep.append(kop(g.naam, g.uitleg, mods, g.open));
     const inhoud = document.createElement('div');
     inhoud.className = 'ext-groep-inhoud';
     if (g.subgroepen?.length) {
@@ -96,7 +126,7 @@
         const sub = document.createElement('details');
         sub.className = 'ext-subgroep';
         sub._mods = smods;
-        sub.append(kop(sg.naam, null, smods));
+        sub.append(kop(sg.naam, null, smods, sg.open));
         const subInhoud = document.createElement('div');
         subInhoud.className = 'ext-groep-inhoud';
         for (const m of smods) subInhoud.append(label(m));

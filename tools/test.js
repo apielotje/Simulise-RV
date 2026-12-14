@@ -799,7 +799,7 @@ const GROEPEN = [
   check(!(await zichtbaar('rij-m')), 'module weer aan: de onthouden stand komt terug');
   await op.close();
 
-  // ---------- Zijpaneel: groepen, subgroepen en tellers ----------
+  // ---------- Zijpaneel: groepen en tellers ----------
   await sw.evaluate(() => chrome.storage.local.remove('paneelOpen'));
   await sw.evaluate(() => chrome.storage.sync.set({ compact: true, inklappen: true, filterbalk: true, leerlijnen: true, deadlineVolgorde: true, rapport: true, naarOnder: true, checklist: true, teruggeven: true }));
   const pn = await ctx.newPage();
@@ -808,8 +808,8 @@ const GROEPEN = [
   const tekstVan = (sel) => pn.locator(sel).textContent();
   const wachtOp = async (sel, stuk) => { await pn.waitForFunction(([s, t]) => document.querySelector(s).textContent.includes(t), [sel, stuk], { timeout: 5000 }).catch(() => {}); return (await tekstVan(sel)).includes(stuk); };
   const groepen = pn.locator('#lijst details.ext-groep');
-  check(await groepen.count() === 3, 'zijpaneel: drie inklapbare secties');
-  check(await pn.locator('#lijst details.ext-subgroep').count() === 2, 'zijpaneel: Beoordelen heeft twee submenu\'s');
+  check(await groepen.count() === 4, 'zijpaneel: vier inklapbare groepen');
+  check(await pn.locator('#lijst details.ext-subgroep').count() === 0, 'zijpaneel: geen submenu\'s meer');
   check(await pn.evaluate(() => [...document.querySelectorAll('#lijst details')].every((d) => !d.open)), 'zijpaneel: standaard alles ingeklapt');
   check(await pn.evaluate(() => [...document.querySelectorAll('#lijst details')].every((d) => {
     const tel = d.querySelector(':scope > summary .ext-tel')?.textContent;
@@ -823,18 +823,17 @@ const GROEPEN = [
   check(openGroep?.['g:interface'] === true, 'zijpaneel: uitgeklapte sectie onthouden');
   await pn.locator('#lijst details.ext-groep > summary').first().click();
   check(await pn.evaluate(() => !document.querySelector('#lijst details.ext-groep').open), 'zijpaneel: sectie klapt weer in');
-  // Submenu openen en een module aan/uitzetten: de tellers van submenu en groep veranderen mee.
+  // Groep openen en een module aan/uitzetten: de teller van de groep verandert mee.
   await pn.evaluate(() => {
-    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Beoordelen'));
+    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Opdrachtenpagina'));
     g.open = true;
-    g.querySelector(':scope > .ext-groep-inhoud > details.ext-subgroep').open = true;
   });
   const telVan = () => pn.evaluate(() => {
-    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Beoordelen'));
+    const g = [...document.querySelectorAll('#lijst details.ext-groep')].find((d) => d.querySelector(':scope > summary').textContent.includes('Opdrachtenpagina'));
     return g.querySelector(':scope > summary .ext-tel').textContent;
   });
   const voorTel = await telVan();
-  const eersteVak = pn.locator('#lijst details.ext-subgroep input[type=checkbox]').first();
+  const eersteVak = pn.locator('#lijst details.ext-groep', { hasText: 'Opdrachtenpagina' }).locator('input[type=checkbox]').first();
   await eersteVak.click();
   await pn.waitForTimeout(100);
   const naTel = await telVan();
