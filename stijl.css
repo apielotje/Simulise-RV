@@ -122,7 +122,7 @@ html[data-ext-compact] .review-group-panel .groups-table > .item > * { height: 2
 html[data-ext-compact] .review-group-panel .groups-table > .item .usercard { padding: 2px 8px !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-name { font-size: 12px !important; line-height: 20px !important; height: auto !important;
   display: block !important; max-width: 100px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-html[data-ext-compact] .review-group-panel .groups-table > .item .avatar { width: 20px !important; height: 20px !important; }
+html[data-ext-compact] .review-group-panel .groups-table > .item .avatar { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; border-radius: 50% !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item .user-status { flex: 0 0 28px !important; width: 28px !important; min-width: 0 !important; margin-left: auto !important; }
 /* De lijst is een flex-kolom (sorteer.js): bij een lange lijst (scrollt) krompen de rijen naar 22,5px terwijl de vakjes
  * 26px zijn, dus overlappende (dubbele) randen boven en onder. Rijen niet laten krimpen. */
