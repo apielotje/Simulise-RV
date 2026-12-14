@@ -5,8 +5,8 @@
  *     (niet geprint) een keuze "Alle studenten" of één student en een knop Printen, zodat je per student een pdf kunt
  *     bewaren voor student en ouders.
  *   - Leerlijnenoverzicht: per student en leerlijn het meest recente oordeel over alle afgeronde opdrachten, als kleur
- *     met de stap erin; de legenda onderaan legt de kleuren uit. Tweede blad: alle leerlijnen met alle stappen (1 t/m 5)
- *     naast de studenten, per stap de kleur van het meest recente oordeel bij die stap.
+ *     met de stap erin; de legenda onderaan legt de kleuren uit. Tweede blad als bijlage: alle leerlijnen met per stap
+ *     de naam en beschrijving (zonder studenten).
  *
  * Alleen wat nu in de tabel staat (rijen die de eigen filterbalk verbergt tellen niet mee; ingeklapte secties wel).
  * Leerlijnen: uit leerlijnenCache als die er is, anders dezelfde vraag als modules/leerlijnen.js (alleen lezen).
@@ -19,6 +19,28 @@ Ext.register({
       attempts { id number }
       aspects { id aspect { id name } }
       aspectReviewHistory { id phase score attempt createdAt scoreName aspect { id name skill { id weights { level title } } } } } }`,
+  VRAAG_ASPECT: `query getUserEducationSkillAspect($aspectId: ID!) {
+    user: viewer {
+      id name avatar username
+      userAspect: educationSkillAspectById(id: $aspectId) {
+        id
+        aspect {
+          id name
+          skill { id name color weights { id level title description } }
+          education { id name isAuthor phaseCount }
+          isReviewer description allowFeedback
+        }
+        phases { id name phase description currentScore }
+        feedback {
+          id owner { id name avatar username permalink portfolioUsername }
+          files { id icon type title extension thumbnail downloadUrl renderedPreviewUrl }
+          message isPrivate createdAt updatedAt canBeEdited canBeDeleted editableMessage
+        }
+        canCreateFeedback
+      }
+      autocompletion { id text icon value avatar prefix caption }
+    }
+  }`,
   STATUS: {
     FINISHED: 'Afgerond', HANDED_IN: 'Te beoordelen', DEADLINE_PAST: 'Deadline verstreken',
     NOT_STARTED: 'Niet begonnen', IN_PROGRESS: 'Mee bezig',
@@ -156,7 +178,7 @@ Ext.register({
     const regels = [...lijnen].map(([id, naam]) => {
       const h = laatste.get(id);
       const score = h ? Number(h.score) : -1;
-      return { naam: String(naam || ''), score, niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld',
+      return { id, naam: String(naam || ''), score, niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld',
         fase: h?.phase ?? null, tijd: h ? String(h.createdAt || '') : '', gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
     return { gehaald: regels.filter((r) => r.gehaald).length, totaal: regels.length, regels };
@@ -186,6 +208,32 @@ Ext.register({
     return uit;
   },
 
+  /* Namen en beschrijvingen van de stappen per leerlijn (bijlage), via dezelfde vraag als de leerlijnpagina van de app. */
+  async stappen(Ext, ids, voortgang) {
+    const uit = new Map();
+    const rij = [...new Set(ids)];
+    const totaal = rij.length;
+    let klaar = 0;
+    voortgang(0, totaal);
+    const werker = async () => {
+      while (rij.length && this.aan) {
+        const id = rij.shift();
+        const r = await Ext.gql('getUserEducationSkillAspect', this.VRAAG_ASPECT, { aspectId: id }).catch(() => null);
+        const a = r?.data?.user?.userAspect;
+        if (a?.aspect) uit.set(id, {
+          naam: String(a.aspect.name || ''),
+          beschrijving: a.aspect.description || '',
+          stappen: (a.phases || []).slice().sort((x, y) => Number(x.phase) - Number(y.phase)).map((f) => ({
+            fase: Number(f.phase), naam: String(f.name || ''), beschrijving: f.description || '',
+          })),
+        });
+        voortgang(++klaar, totaal);
+      }
+    };
+    await Promise.all([werker(), werker(), werker(), werker()]);
+    return uit;
+  },
+
   async maak(soort = 'rapport') {
     const titels = { rapport: 'Rapport', leerlijnen: 'Leerlijnenoverzicht' };
     const w = window.open('', '_blank');
@@ -201,8 +249,13 @@ Ext.register({
     const laden = doc.getElementById('laden');
     const ll = await this.leerlijnen(Ext, afgerond, (k, n) => { laden.textContent = `Leerlijnen ophalen: ${k} van ${n}`; });
     if (!this.aan) return;
-    if (soort === 'leerlijnen') this.vulLeerlijnen(doc, data, ll);
-    else this.vul(doc, data, ll);
+    if (soort === 'leerlijnen') {
+      const ids = new Set();
+      for (const u of ll.values()) for (const g of u?.regels || []) if (g.id) ids.add(g.id);
+      const aspecten = ids.size ? await this.stappen(Ext, [...ids], (k, n) => { laden.textContent = `Stappen ophalen: ${k} van ${n}`; }) : new Map();
+      if (!this.aan) return;
+      this.vulLeerlijnen(doc, data, ll, aspecten);
+    } else this.vul(doc, data, ll);
   },
 
   vul(doc, data, ll) {
@@ -297,16 +350,30 @@ Ext.register({
     doc.title = `${titel} ${data.klas}`.trim();
   },
 
-  kopKlas(doc, data, sub) {
+  kopKlas(doc, data, sub, naam) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
     const p = e('section', 'pagina');
     const kop = e('header', 'kop');
-    kop.append(e('div', 'sub', sub), e('h1', null, data.klas || 'Klas'),
+    kop.append(e('div', 'sub', sub), e('h1', null, naam || data.klas || 'Klas'),
       e('div', 'sub', [data.klas, datum].filter(Boolean).join(' · ')));
     p.append(kop);
     doc.getElementById('inhoud').append(p);
     return p;
+  },
+
+  /* Zet HTML uit Simulise (beschrijvingen) veilig in een element: zonder scripts en event-attributen. */
+  html(el, waarde) {
+    const doc = el.ownerDocument;
+    const c = doc.createElement('div');
+    c.innerHTML = String(waarde || '');
+    c.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach((x) => x.remove());
+    for (const x of c.querySelectorAll('*')) {
+      for (const a of [...x.attributes]) {
+        if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) x.removeAttribute(a.name);
+      }
+    }
+    while (c.firstChild) el.append(c.firstChild);
   },
 
   legenda(doc, e) {
@@ -321,34 +388,34 @@ Ext.register({
   },
 
   /* Leerlijnenoverzicht: per student (rijen) en leerlijn (kolommen) het meest recente oordeel over alle afgeronde
-   * opdrachten. Cel = kleur van het niveau met de stap van dat oordeel erin; de legenda onderaan legt de kleuren uit. */
-  vulLeerlijnen(doc, data, ll) {
+   * opdrachten. Cel = kleur van het niveau met de stap van dat oordeel erin; de legenda onderaan legt de kleuren uit.
+   * Tweede blad (bijlage): alle leerlijnen met per stap de naam en beschrijving, zonder studenten. */
+  vulLeerlijnen(doc, data, ll, aspecten = new Map()) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const p = this.kopKlas(doc, data, 'Leerlijnenoverzicht');
     const perStudent = data.studenten.map(() => new Map());
-    const perStap = data.studenten.map(() => new Map());
-    let maxStap = 5;
+    const fasesPerLijn = new Map();
+    const idPerLijn = new Map();
     data.studenten.forEach((st, i) => {
       const best = perStudent[i];
-      const stappen = perStap[i];
       let volgorde = 0;
       for (const s of data.secties) for (const r of s.rijen) {
         volgorde++;
         const c = r.cellen[i];
         const u = c?.id ? ll.get(c.id) : null;
         for (const g of u?.regels || []) {
-          const nieuw = { score: g.score, niveau: g.niveau, fase: g.fase ?? null, tijd: String(g.tijd || ''), volgorde, opdracht: r.naam };
+          const nieuw = { id: g.id || '', score: g.score, niveau: g.niveau, fase: g.fase ?? null, tijd: String(g.tijd || ''), volgorde, opdracht: r.naam };
           const kies = (oud, nw) => !oud ? true
             : nw.score < 0 ? false
             : oud.score < 0 ? true
             : nw.tijd !== oud.tijd ? nw.tijd > oud.tijd
             : nw.volgorde >= oud.volgorde;
           if (kies(best.get(g.naam), nieuw)) best.set(g.naam, nieuw);
+          if (g.id && !idPerLijn.has(g.naam)) idPerLijn.set(g.naam, g.id);
           const fase = Number(g.fase);
           if (g.fase != null && Number.isFinite(fase) && fase >= 1) {
-            const sleutel = `${g.naam}\u0000${fase}`;
-            if (kies(stappen.get(sleutel), nieuw)) stappen.set(sleutel, nieuw);
-            maxStap = Math.max(maxStap, fase);
+            if (!fasesPerLijn.has(g.naam)) fasesPerLijn.set(g.naam, new Set());
+            fasesPerLijn.get(g.naam).add(fase);
           }
         }
       }
@@ -376,37 +443,39 @@ Ext.register({
     p.append(t);
     p.append(this.legenda(doc, e));
 
-    // Tweede blad: alle leerlijnen met alle stappen naast de studenten.
-    const p2 = this.kopKlas(doc, data, 'Leerlijnen met alle stappen');
-    p2.append(e('h2', null, `Alle leerlijnen met alle stappen (1 t/m ${maxStap})`));
-    const t2 = e('table', 'klastabel stappenmatrix');
-    const hr2 = e('tr');
-    hr2.append(e('th', 'naamkop', 'Leerlijn'), e('th', 'stapkop', 'Stap'));
-    for (const st of data.studenten) hr2.append(e('th', 'nummer', st.naam));
-    t2.append(hr2);
+    // Tweede blad als bijlage: alle leerlijnen met alle stappen (naam en beschrijving), zonder studenten.
+    const p2 = this.kopKlas(doc, data, 'Bijlage', 'Leerlijnen en stappen');
+    p2.append(e('h2', null, 'Alle leerlijnen met alle stappen'));
     for (const naam of lijnen) {
-      for (let stap = 1; stap <= maxStap; stap++) {
-        const tr = e('tr');
-        tr.dataset.extLijn = naam;
-        tr.dataset.extStap = String(stap);
-        if (stap === 1) {
-          const tdLijn = e('td', 'lijnnaam', naam);
-          tdLijn.rowSpan = maxStap;
-          tr.append(tdLijn);
-        }
-        tr.append(e('td', 'stap', `Stap ${stap}`));
-        data.studenten.forEach((st, i) => {
-          const g = perStap[i].get(`${naam}\u0000${stap}`);
-          const cls = !g ? 'stapcel n-niet' : g.score >= 2 ? 'stapcel n-2' : g.score >= 1 ? 'stapcel n-1' : g.score >= 0 ? 'stapcel n-0' : 'stapcel n-geen';
-          const td = e('td', cls, '');
-          td.title = g ? `${g.niveau}${g.opdracht ? ` · ${g.opdracht}` : ''}` : 'Geen gegevens';
-          tr.append(td);
-        });
-        t2.append(tr);
+      const info = aspecten.get(idPerLijn.get(naam));
+      const blok = e('section', 'bijlage-lijn');
+      blok.append(e('h3', null, (info && info.naam) || naam));
+      if (info?.beschrijving) {
+        const d = e('div', 'beschrijving');
+        this.html(d, info.beschrijving);
+        blok.append(d);
       }
+      let stappen = info?.stappen || [];
+      if (!stappen.length) {
+        stappen = [...(fasesPerLijn.get(naam) || [])].sort((x, y) => x - y).map((fase) => ({ fase, naam: '', beschrijving: '' }));
+      }
+      if (!stappen.length) { blok.append(e('p', 'leeg', 'Geen stappen bekend.')); p2.append(blok); continue; }
+      const tt = e('table', 'klastabel stappentabel');
+      const hh = e('tr');
+      hh.append(e('th', 'stapkop', 'Stap'), e('th', null, 'Naam'), e('th', null, 'Beschrijving'));
+      tt.append(hh);
+      for (const s of stappen) {
+        const tr = e('tr');
+        tr.append(e('td', 'stap', `Stap ${s.fase}`));
+        tr.append(e('td', 'naam', s.naam || '–'));
+        const td = e('td', 'beschrijving');
+        if (s.beschrijving) this.html(td, s.beschrijving);
+        tr.append(td);
+        tt.append(tr);
+      }
+      blok.append(tt);
+      p2.append(blok);
     }
-    p2.append(t2);
-    p2.append(this.legenda(doc, e));
     this.balkKlas(doc, data, 'Leerlijnenoverzicht');
   },
 
@@ -443,11 +512,16 @@ Ext.register({
     .klastabel td.naam { font-weight: 600; }
     .klastabel td.nummer, .klastabel th.nummer { text-align: center; }
     .klastabel td.stapcel { text-align: center; font-size: 11px; font-weight: 600; padding: 9px 4px; }
-    .klastabel.stappenmatrix { font-size: 10px; }
-    .klastabel.stappenmatrix th.stapkop { text-align: left; width: 60px; }
-    .klastabel.stappenmatrix td.lijnnaam { text-align: left; font-weight: 600; vertical-align: top; width: 24%; }
-    .klastabel.stappenmatrix td.stap { text-align: left; font-weight: 600; color: #555; white-space: nowrap; width: 60px; }
-    .klastabel.stappenmatrix td.stapcel { padding: 5px 4px; }
+    .bijlage-lijn { margin: 14px 0 18px; break-inside: avoid; }
+    .bijlage-lijn h3 { font-size: 13px; margin: 0 0 4px; }
+    .bijlage-lijn > .beschrijving { font-size: 11px; color: #555; margin: 0 0 6px; }
+    .bijlage-lijn > .beschrijving p { margin: 3px 0; }
+    .stappentabel th.stapkop { text-align: left; width: 66px; }
+    .stappentabel td.stap { font-weight: 600; color: #555; white-space: nowrap; width: 66px; }
+    .stappentabel td.naam { font-weight: 600; width: 26%; }
+    .stappentabel td.beschrijving { font-size: 11px; }
+    .stappentabel td.beschrijving p { margin: 2px 0; }
+    .stappentabel td.beschrijving ul, .stappentabel td.beschrijving ol { margin: 2px 0 2px 16px; padding: 0; }
     .legenda { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 14px; font-size: 11px; color: #444; }
     .legenda strong { font-weight: 600; }
     .legenda-item { display: inline-flex; align-items: center; gap: 5px; }

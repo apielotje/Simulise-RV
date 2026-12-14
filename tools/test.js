@@ -133,6 +133,15 @@ const LEERLIJNEN = {
   a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 1, '2026-11-20', 2), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
 };
 
+// Leerlijn met stappen (fases) voor de bijlage van het leerlijnenoverzicht (getUserEducationSkillAspect).
+const maakStappen = (naam) => [1, 2, 3, 4, 5].map((fase) => ({ id: `p-${naam}-${fase}`, name: `Deel ${fase}`, phase: fase,
+  description: `<p>Uitleg voor ${naam} stap ${fase}.</p>${fase === 2 ? '<script>window.__gevaarlijk=1</script>' : ''}`, currentScore: null }));
+const ASPECTEN = {
+  l1: { aspect: { id: 'l1', name: '1. Onderzoeken', description: '<p>Over onderzoeken.</p>' }, phases: maakStappen('1. Onderzoeken') },
+  l2: { aspect: { id: 'l2', name: '2. Conceptualiseren', description: '<p>Over conceptualiseren.</p>' }, phases: maakStappen('2. Conceptualiseren') },
+  l3: { aspect: { id: 'l3', name: '3. Ontwerpen', description: '<p>Over ontwerpen.</p>' }, phases: maakStappen('3. Ontwerpen') },
+};
+
 const GROEPEN = [
   { __typename: 'SchoolGroup', id: 'oud-rv1a', name: 'RV1A', isArchived: true },
   { __typename: 'SchoolGroup', id: 'id-rv1a', name: 'RV1A', isArchived: false },
@@ -162,6 +171,9 @@ const GROEPEN = [
            { id: 'r8', phase: 1, score: 2, title: 'Andere opdracht', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'y', attempt: 1, assignedAssignment: { id: 'a1' } }] }] : [] } } }
       : j.operationName === 'userAspectReviewDelete' ? { response: { status: { success: true, errors: [] } } }
       : j.operationName === 'extKlassen' ? { viewer: { id: '1', groupsByType: { data: GROEPEN, paginatorInfo: { hasMorePages: false } } } }
+      : j.operationName === 'getUserEducationSkillAspect' ? { user: { id: '1', name: 'Docent', avatar: '', username: 'docent',
+        userAspect: ASPECTEN[j.variables.aspectId] ? { id: 'ua-' + j.variables.aspectId, ...ASPECTEN[j.variables.aspectId] } : null,
+        autocompletion: { id: '1', text: '', icon: '', value: '', avatar: '', prefix: '', caption: '' } } }
       : { viewer: { id: '1' } };
     return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://ma.simulise.com', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data }) });
   });
@@ -750,18 +762,27 @@ const GROEPEN = [
   check(lv.leg === 'Boven verwachting|Op koers|Nog niet aangetoond|Niet beoordeeld|Geen gegevens',
     `leerlijnenoverzicht: legenda onderaan met de kleuren (${JSON.stringify(lv.leg)})`);
   const lv2 = await llov.evaluate(() => {
-    const cellen = (stap) => [...document.querySelector(`.stappenmatrix tr[data-ext-lijn="1. Onderzoeken"][data-ext-stap="${stap}"]`).cells]
-      .filter((c) => c.classList.contains('stapcel')).map((c) => c.className.replace('stapcel ', '')).join('|');
+    const paginas = [...document.querySelectorAll('.pagina')];
+    const p2 = paginas[1];
+    const blokken = [...p2.querySelectorAll('.bijlage-lijn')];
     return {
-      paginas: document.querySelectorAll('.pagina').length,
-      koppen: [...document.querySelectorAll('.stappenmatrix tr:first-child th')].map((x) => x.textContent).join('|'),
-      rijen: document.querySelectorAll('.stappenmatrix tr').length,
-      een1: cellen('1'), een2: cellen('2'),
+      paginas: paginas.length,
+      kop: p2.querySelector('.kop h1').textContent,
+      sub: p2.querySelector('.kop .sub').textContent,
+      leerlingen: /Student Een|Student Twee/.test(p2.textContent),
+      lijnen: blokken.map((b) => b.querySelector('h3').textContent).join('|'),
+      stappen: blokken.map((b) => b.querySelectorAll('.stappentabel tr').length - 1).join('|'),
+      eerste: [...blokken[0].querySelectorAll('.stappentabel tr')[1].cells].map((c) => c.textContent).join('|'),
+      beschrijving: blokken[0].querySelector('.beschrijving')?.textContent || '',
+      scripts: p2.querySelectorAll('script').length,
       legenda: document.querySelectorAll('.legenda').length,
     };
   });
-  check(lv2.paginas === 2 && lv2.koppen === 'Leerlijn|Stap|Student Een|Student Twee' && lv2.rijen === 16 && lv2.een1 === 'n-2|n-1' && lv2.een2 === 'n-1|n-niet' && lv2.legenda === 2,
-    `leerlijnenoverzicht: tweede blad met alle leerlijnen en stappen, per stap de kleur (${JSON.stringify(lv2)})`);
+  check(lv2.paginas === 2 && lv2.kop === 'Leerlijnen en stappen' && lv2.sub === 'Bijlage' && !lv2.leerlingen
+    && lv2.lijnen === '1. Onderzoeken|2. Conceptualiseren|3. Ontwerpen' && lv2.stappen === '5|5|5'
+    && lv2.eerste === 'Stap 1|Deel 1|Uitleg voor 1. Onderzoeken stap 1.' && lv2.beschrijving === 'Over onderzoeken.'
+    && lv2.legenda === 1 && lv2.scripts === 0,
+    `leerlijnenoverzicht: bijlage met alle leerlijnen en stappen (naam en beschrijving), zonder studenten (${JSON.stringify(lv2)})`);
   await llov.close();
 
   // ---------- Eigen filterbalk ----------
