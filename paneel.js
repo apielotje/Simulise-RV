@@ -19,13 +19,34 @@
     });
   }
 
-  function kop(naam, uitleg) {
+  function kop(naam, uitleg, mods) {
     const s = document.createElement('summary');
     s.append(document.createTextNode(`${naam} `));
     const tel = document.createElement('span');
     tel.className = 'ext-tel';
     s.append(tel);
     if (uitleg) { const u = document.createElement('small'); u.textContent = uitleg; s.append(u); }
+    if (mods?.length) {
+      const sch = document.createElement('button');
+      sch.type = 'button';
+      sch.className = 'ext-alle';
+      sch.setAttribute('role', 'switch');
+      sch.setAttribute('aria-label', `${naam}: alles aan of uit`);
+      sch.title = 'Alles aan/uit';
+      sch.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const d = sch.closest('details');
+        const vakken = [...d.querySelectorAll('input[type=checkbox]')];
+        const aan = !vakken.every((v) => v.checked);
+        const patch = {};
+        for (const m of d._mods) { inst[m.sleutel] = aan; patch[m.sleutel] = aan; }
+        for (const v of vakken) v.checked = aan;
+        chrome.storage.sync.set(patch);
+        werkTellers();
+      };
+      s.append(sch);
+    }
     return s;
   }
 
@@ -34,7 +55,7 @@
     const vak = document.createElement('input');
     vak.type = 'checkbox';
     vak.checked = inst[m.sleutel] !== false;
-    vak.onchange = () => { chrome.storage.sync.set({ [m.sleutel]: vak.checked }); werkTellers(); };
+    vak.onchange = () => { inst[m.sleutel] = vak.checked; chrome.storage.sync.set({ [m.sleutel]: vak.checked }); werkTellers(); };
     const tekst = document.createElement('span');
     tekst.textContent = m.naam;
     const uitleg = document.createElement('small');
@@ -46,10 +67,16 @@
 
   function werkTellers() {
     for (const d of lijst.querySelectorAll('details')) {
-      const vakken = d.querySelectorAll('input[type=checkbox]');
-      const aan = [...vakken].filter((v) => v.checked).length;
+      const vakken = [...d.querySelectorAll('input[type=checkbox]')];
+      const aan = vakken.filter((v) => v.checked).length;
       const tel = d.querySelector(':scope > summary .ext-tel');
       if (tel) tel.textContent = `${aan}/${vakken.length}`;
+      const sch = d.querySelector(':scope > summary .ext-alle');
+      if (sch) {
+        const alles = vakken.length > 0 && aan === vakken.length;
+        sch.setAttribute('aria-checked', String(alles));
+        sch.classList.toggle('ext-deels', !alles && aan > 0);
+      }
     }
   }
 
@@ -58,7 +85,8 @@
     if (!mods.length) continue;
     const groep = document.createElement('details');
     groep.className = 'ext-groep';
-    groep.append(kop(g.naam, g.uitleg));
+    groep._mods = mods;
+    groep.append(kop(g.naam, g.uitleg, mods));
     const inhoud = document.createElement('div');
     inhoud.className = 'ext-groep-inhoud';
     if (g.subgroepen?.length) {
@@ -67,7 +95,8 @@
         if (!smods.length) continue;
         const sub = document.createElement('details');
         sub.className = 'ext-subgroep';
-        sub.append(kop(sg.naam));
+        sub._mods = smods;
+        sub.append(kop(sg.naam, null, smods));
         const subInhoud = document.createElement('div');
         subInhoud.className = 'ext-groep-inhoud';
         for (const m of smods) subInhoud.append(label(m));

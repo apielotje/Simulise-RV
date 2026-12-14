@@ -131,7 +131,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Scrollpositie van #scrollable-page-wrapper gaat via sessionStorage `extScroll` mee over het herladen (wens gebruiker). Uit = originele formatter, listeners, marge en hoogte terug.
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen en subgroepen (`GROEPEN` in modules.js met `subgroepen`; `groep`/`subgroep` per module: Beoordelen > Opdrachtenpagina/Beoordelscherm, Startscherm, Algemene interface). Standaard alles ingeklapt; open/dicht in chrome.storage.local `paneelOpen`; per groep en subgroep een teller met aangevinkte modules. Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen en subgroepen (`GROEPEN` in modules.js met `subgroepen`; `groep`/`subgroep` per module: Beoordelen > Opdrachtenpagina/Beoordelscherm, Startscherm, Algemene interface). Standaard alles ingeklapt; open/dicht in chrome.storage.local `paneelOpen`; per groep en subgroep een teller met aangevinkte modules en een schakelaar (ext-alle) om alle modules van die groep of subgroep in één keer aan of uit te zetten (deels = half). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
   of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
   de themakleur van Chrome is niet uit te lezen.
