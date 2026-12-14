@@ -54,16 +54,15 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
   in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.
 - `modules/rapport.js`: knop "Rapport" in het hoekvak (`thead th:first-child`) van de opdrachtentabel opent een keuzemenu
-  (`#ext-rapport-menu`) met: Rapport per student (bestaand), Klasoverzicht, Statusoverzicht en Leerlijnenoverzicht. Elk
-  opent een venster (window.open + document.write, eigen CSS). Rapport per student: per student (kolom, naam uit de kop) een
-  A4-pagina: simpele kop en één tabel met links de leerlijnen en als kolommen de opdrachten waar bij iemand leerlijnen bekend
-  zijn (kop kort: "M1 Finish", volledige naam als title). Cel = niveau in kleur; nog niet afgerond = één cel over de kolom
-  met de status. Zelfde rijen en kolommen voor iedereen. Keuzelijst één student/alle + Printen (pdf per student); gebruiker
-  wil het simpel (geen balken, ringen of samenvattingen). Klasoverzicht: één overzichtslijst van de hele klas per student
-  met aantallen per status en leerlijnen. Statusoverzicht: opdrachten x studenten met status per cel. Leerlijnenoverzicht:
-  studenten x leerlijnen met het hoogste niveau over alle afgeronde opdrachten. De drie klasoverzichten zijn liggend A4 om te
-  printen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met `data-ext-gefilterd` tellen niet
-  mee. Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
+  (`#ext-rapport-menu`) met: Rapport per student (bestaand) en Leerlijnenoverzicht. Elk opent een venster (window.open +
+  document.write, eigen CSS). Rapport per student: per student (kolom, naam uit de kop) een A4-pagina: simpele kop en één
+  tabel met links de leerlijnen en als kolommen de opdrachten waar bij iemand leerlijnen bekend zijn (kop kort: "M1 Finish",
+  volledige naam als title). Cel = niveau in kleur; nog niet afgerond = één cel over de kolom met de status. Zelfde rijen en
+  kolommen voor iedereen. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel (geen balken,
+  ringen of samenvattingen). Leerlijnenoverzicht (liggend A4): studenten x leerlijnen met per cel alleen de kleur van het
+  meest recente oordeel (niet het hoogste) en de stap (fase) van dat oordeel erin; legenda onderaan legt de kleuren uit.
+  Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met `data-ext-gefilterd` tellen niet mee.
+  Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
 - `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
   linkt altijd naar /view, en op /view zet Simulise geen blok Beoordelen, dus geen web; de studentenlijst linkt wel naar /review).
   Oude href in `data-ext-view`, uit = terug. Op /review van een afgeronde opdracht is er geen statusbalk, dus teruggeven doet niets.

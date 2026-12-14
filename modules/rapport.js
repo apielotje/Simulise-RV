@@ -1,12 +1,11 @@
-/* Rapport en klasoverzichten, op de opdrachtenpagina van een groep (table.table-group-assignments-overview).
+/* Rapport en leerlijnenoverzicht, op de opdrachtenpagina van een groep (table.table-group-assignments-overview).
  * Knop "Rapport" in het lege hoekvak linksboven van de tabel opent een keuzemenu:
  *   - Rapport per student: per student een pagina (pagina-einde bij printen) met naam, klas, datum, telling per status
  *     en per sectie de opdrachten met deadline, status en bij afgeronde beoordelingen het niveau per leerlijn. Bovenin
  *     (niet geprint) een keuze "Alle studenten" of één student en een knop Printen, zodat je per student een pdf kunt
  *     bewaren voor student en ouders.
- *   - Klasoverzicht: één overzichtslijst van de hele klas met per student de aantallen per status en de leerlijnen.
- *   - Statusoverzicht: alle opdrachten naast alle studenten met de status per cel (om te printen of als pdf).
- *   - Leerlijnenoverzicht: per student het hoogste niveau per leerlijn over alle afgeronde opdrachten.
+ *   - Leerlijnenoverzicht: per student en leerlijn het meest recente oordeel over alle afgeronde opdrachten, als kleur
+ *     met de stap erin; de legenda onderaan legt de kleuren uit.
  *
  * Alleen wat nu in de tabel staat (rijen die de eigen filterbalk verbergt tellen niet mee; ingeklapte secties wel).
  * Leerlijnen: uit leerlijnenCache als die er is, anders dezelfde vraag als modules/leerlijnen.js (alleen lezen).
@@ -80,9 +79,7 @@ Ext.register({
     m.setAttribute('role', 'menu');
     const opties = [
       ['rapport', 'Rapport per student', 'A4 per student met leerlijnen en opmerkingen'],
-      ['overzicht', 'Klasoverzicht', 'Overzichtslijst van de hele klas per student'],
-      ['status', 'Statusoverzicht', 'Alle opdrachten naast alle studenten'],
-      ['leerlijnen', 'Leerlijnenoverzicht', 'Hoogste niveau per leerlijn voor de hele klas'],
+      ['leerlijnen', 'Leerlijnenoverzicht', 'Meest recente niveau en stap per leerlijn voor de hele klas'],
     ];
     for (const [soort, naam, uitleg] of opties) {
       const b = document.createElement('button');
@@ -158,7 +155,8 @@ Ext.register({
     const regels = [...lijnen].map(([id, naam]) => {
       const h = laatste.get(id);
       const score = h ? Number(h.score) : -1;
-      return { naam: String(naam || ''), score, niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld', gehaald: score >= 1 };
+      return { naam: String(naam || ''), score, niveau: h ? String(h.scoreName || '') : 'Niet beoordeeld',
+        fase: h?.phase ?? null, tijd: h ? String(h.createdAt || '') : '', gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
     return { gehaald: regels.filter((r) => r.gehaald).length, totaal: regels.length, regels };
   },
@@ -188,23 +186,21 @@ Ext.register({
   },
 
   async maak(soort = 'rapport') {
-    const titels = { rapport: 'Rapport', overzicht: 'Klasoverzicht', status: 'Statusoverzicht', leerlijnen: 'Leerlijnenoverzicht' };
+    const titels = { rapport: 'Rapport', leerlijnen: 'Leerlijnenoverzicht' };
     const w = window.open('', '_blank');
     if (!w) { alert('Het venster voor het rapport werd geblokkeerd. Sta pop-ups toe voor Simulise.'); return; }
     const doc = w.document;
     doc.open();
     doc.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>${titels[soort] || 'Rapport'}</title><style>${this.CSS}</style></head>
-      <body${soort === 'rapport' ? '' : ' class="landschap"'}><div class="balk geen-print" id="balk"><span id="laden">${titels[soort] || 'Rapport'} maken…</span></div><main id="inhoud"></main></body></html>`);
+      <body${soort === 'leerlijnen' ? ' class="landschap"' : ''}><div class="balk geen-print" id="balk"><span id="laden">${titels[soort] || 'Rapport'} maken…</span></div><main id="inhoud"></main></body></html>`);
     doc.close();
     const data = this.lees();
-    if (soort === 'status') { this.vulStatus(doc, data); return; }
     const afgerond = [];
     for (const s of data.secties) for (const r of s.rijen) for (const c of r.cellen) if (c.status === 'FINISHED' && c.id && c.user) afgerond.push(c);
     const laden = doc.getElementById('laden');
     const ll = await this.leerlijnen(Ext, afgerond, (k, n) => { laden.textContent = `Leerlijnen ophalen: ${k} van ${n}`; });
     if (!this.aan) return;
-    if (soort === 'overzicht') this.vulKlas(doc, data, ll);
-    else if (soort === 'leerlijnen') this.vulLeerlijnen(doc, data, ll);
+    if (soort === 'leerlijnen') this.vulLeerlijnen(doc, data, ll);
     else this.vul(doc, data, ll);
   },
 
@@ -289,7 +285,7 @@ Ext.register({
     doc.title = `Rapport ${data.klas}`;
   },
 
-  /* Knoppenbalk van de klasoverzichten: telling en printen. */
+  /* Knoppenbalk van het leerlijnenoverzicht: telling en printen. */
   balkKlas(doc, data, titel) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const balk = doc.getElementById('balk');
@@ -300,124 +296,39 @@ Ext.register({
     doc.title = `${titel} ${data.klas}`.trim();
   },
 
-  kopKlas(doc, data, sub, naam) {
+  kopKlas(doc, data, sub) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
     const p = e('section', 'pagina');
     const kop = e('header', 'kop');
-    kop.append(e('div', 'sub', sub), e('h1', null, naam || data.klas || 'Klas'),
+    kop.append(e('div', 'sub', sub), e('h1', null, data.klas || 'Klas'),
       e('div', 'sub', [data.klas, datum].filter(Boolean).join(' · ')));
     p.append(kop);
     doc.getElementById('inhoud').append(p);
     return p;
   },
 
-  /* Klasoverzicht: één overzichtslijst van de hele klas met per student de aantallen per status en leerlijnen. */
-  vulKlas(doc, data, ll) {
-    const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-    const p = this.kopKlas(doc, data, 'Klasoverzicht', '');
-    p.querySelector('.kop h1').textContent = data.klas || 'Klas';
-    const rijen = data.secties.flatMap((s) => s.rijen);
-    const bekend = ['FINISHED', 'HANDED_IN', 'IN_PROGRESS', 'DEADLINE_PAST', 'NOT_STARTED'];
-    const extra = [...new Set(rijen.flatMap((r) => r.cellen.map((c) => c?.status || 'NOT_STARTED')))].filter((x) => !bekend.includes(x));
-    const statussen = [...bekend, ...extra];
-    const kopStatus = { FINISHED: 'Afgerond', HANDED_IN: 'Te beoordelen', IN_PROGRESS: 'Mee bezig', DEADLINE_PAST: 'Te laat', NOT_STARTED: 'Niet begonnen' };
-    const statusNaam = (s) => kopStatus[s] || this.STATUS[s] || s;
-    p.append(e('h2', null, `Overzicht per student (${rijen.length} opdrachten)`));
-    if (!data.studenten.length) { p.append(e('p', 'leeg', 'Geen studenten in deze tabel.')); this.balkKlas(doc, data, 'Klasoverzicht'); return; }
-    const t = e('table', 'klastabel');
-    const hr = e('tr');
-    hr.append(e('th', 'naamkop', 'Student'));
-    for (const st of statussen) hr.append(e('th', 'nummer', statusNaam(st)));
-    hr.append(e('th', 'nummer', 'Leerlijnen'));
-    t.append(hr);
-    const totalen = Object.fromEntries(statussen.map((st) => [st, 0]));
-    let llGehaald = 0, llTotaal = 0;
-    data.studenten.forEach((st, i) => {
-      const tr = e('tr');
-      tr.append(e('td', 'naam', st.naam));
-      const tel = Object.fromEntries(statussen.map((s) => [s, 0]));
-      let g = 0, n = 0;
-      for (const r of rijen) {
-        const c = r.cellen[i];
-        if (!c) continue;
-        const status = c.status || 'NOT_STARTED';
-        if (statussen.includes(status)) tel[status]++;
-        const u = c.id ? ll.get(c.id) : null;
-        if (u) { g += u.gehaald; n += u.totaal; }
-      }
-      for (const s of statussen) {
-        totalen[s] += tel[s];
-        const td = e('td', 'nummer', String(tel[s] || ''));
-        td.title = `${statusNaam(s)}: ${tel[s]}`;
-        tr.append(td);
-      }
-      llGehaald += g; llTotaal += n;
-      tr.append(e('td', 'nummer', n ? `${g} van ${n} (${Math.round((g / n) * 100)}%)` : '–'));
-      t.append(tr);
-    });
-    const tf = e('tr', 'totaal');
-    tf.append(e('td', 'naam', 'Totaal'));
-    for (const s of statussen) tf.append(e('td', 'nummer', String(totalen[s] || '')));
-    tf.append(e('td', 'nummer', llTotaal ? `${llGehaald} van ${llTotaal} (${Math.round((llGehaald / llTotaal) * 100)}%)` : '–'));
-    t.append(tf);
-    p.append(t);
-    this.balkKlas(doc, data, 'Klasoverzicht');
-  },
-
-  /* Statusoverzicht: alle opdrachten (rijen) naast alle studenten (kolommen) met de status per cel. */
-  vulStatus(doc, data) {
-    const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-    const p = this.kopKlas(doc, data, 'Statusoverzicht', '');
-    p.querySelector('.kop h1').textContent = data.klas || 'Klas';
-    if (!data.secties.length) { p.append(e('p', 'leeg', 'Geen opdrachten in deze tabel.')); this.balkKlas(doc, data, 'Statusoverzicht'); return; }
-    const kort = { FINISHED: 'Afgerond', HANDED_IN: 'Te beoordelen', IN_PROGRESS: 'Mee bezig', DEADLINE_PAST: 'Te laat', NOT_STARTED: '–' };
-    const kleur = { FINISHED: 'st-af', HANDED_IN: 'st-open', IN_PROGRESS: 'st-bezig', DEADLINE_PAST: 'st-laat', NOT_STARTED: 'st-ns' };
-    const t = e('table', 'klastabel statusmatrix');
-    const hr = e('tr');
-    hr.append(e('th', 'naamkop', 'Opdracht'));
-    for (const st of data.studenten) hr.append(e('th', 'nummer', st.naam));
-    t.append(hr);
-    for (const s of data.secties) {
-      const sr = e('tr', 'sectie');
-      const th = e('th', null, s.naam);
-      th.colSpan = data.studenten.length + 1;
-      sr.append(th);
-      t.append(sr);
-      for (const r of s.rijen) {
-        const tr = e('tr');
-        const td = e('td', 'naam');
-        td.append(e('span', null, r.naam));
-        if (r.deadline) td.append(e('small', null, `Deadline: ${r.deadline}`));
-        tr.append(td);
-        data.studenten.forEach((st, i) => {
-          const c = r.cellen[i];
-          const status = c?.status || 'NOT_STARTED';
-          const x = e('td', `statuscel ${kleur[status] || 'st-ns'}`, kort[status] || status);
-          x.dataset.status = status;
-          x.title = this.STATUS[status] || status;
-          tr.append(x);
-        });
-        t.append(tr);
-      }
-    }
-    p.append(t);
-    this.balkKlas(doc, data, 'Statusoverzicht');
-  },
-
-  /* Leerlijnenoverzicht: per student (rijen) en leerlijn (kolommen) het hoogste niveau over alle afgeronde opdrachten. */
+  /* Leerlijnenoverzicht: per student (rijen) en leerlijn (kolommen) het meest recente oordeel over alle afgeronde
+   * opdrachten. Cel = kleur van het niveau met de stap van dat oordeel erin; de legenda onderaan legt de kleuren uit. */
   vulLeerlijnen(doc, data, ll) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
-    const p = this.kopKlas(doc, data, 'Leerlijnenoverzicht', '');
-    p.querySelector('.kop h1').textContent = data.klas || 'Klas';
+    const p = this.kopKlas(doc, data, 'Leerlijnenoverzicht');
     const perStudent = data.studenten.map((st, i) => {
       const best = new Map();
+      let volgorde = 0;
       for (const s of data.secties) for (const r of s.rijen) {
+        volgorde++;
         const c = r.cellen[i];
         const u = c?.id ? ll.get(c.id) : null;
         for (const g of u?.regels || []) {
           const oud = best.get(g.naam);
-          if (!oud || g.score > oud.score) best.set(g.naam, { score: g.score, niveau: g.niveau });
+          const nieuw = { score: g.score, niveau: g.niveau, fase: g.fase ?? null, tijd: String(g.tijd || ''), volgorde, opdracht: r.naam };
+          const kies = !oud ? true
+            : g.score < 0 ? false
+            : oud.score < 0 ? true
+            : nieuw.tijd !== oud.tijd ? nieuw.tijd > oud.tijd
+            : nieuw.volgorde >= oud.volgorde;
+          if (kies) best.set(g.naam, nieuw);
         }
       }
       return best;
@@ -434,15 +345,22 @@ Ext.register({
       tr.append(e('td', 'naam', st.naam));
       for (const naam of lijnen) {
         const g = perStudent[i].get(naam);
-        const cls = !g ? 'niveau n-niet' : g.score >= 2 ? 'niveau n-2' : g.score >= 1 ? 'niveau n-1' : g.score >= 0 ? 'niveau n-0' : 'niveau n-geen';
-        tr.append(e('td', cls, g ? g.niveau : '–'));
+        const cls = !g ? 'stapcel n-niet' : g.score >= 2 ? 'stapcel n-2' : g.score >= 1 ? 'stapcel n-1' : g.score >= 0 ? 'stapcel n-0' : 'stapcel n-geen';
+        const stap = g && g.score >= 0 && g.fase != null ? `Stap ${g.fase}` : '';
+        const td = e('td', cls, stap);
+        td.title = !g ? 'Geen gegevens' : `${g.niveau}${stap ? ` · ${stap}` : ''}${g.opdracht ? ` · ${g.opdracht}` : ''}`;
+        tr.append(td);
       }
       t.append(tr);
     });
     p.append(t);
     const leg = e('div', 'legenda');
-    leg.append(e('span', null, 'Hoogste niveau per leerlijn over alle afgeronde opdrachten:'),
-      e('span', 'n-2', 'Boven verwachting'), e('span', 'n-1', 'Op koers'), e('span', 'n-0', 'Nog niet aangetoond'), e('span', 'n-geen', 'Niet beoordeeld'));
+    leg.append(e('strong', null, 'Legenda:'));
+    for (const [cls, tekst] of [['n-2', 'Boven verwachting'], ['n-1', 'Op koers'], ['n-0', 'Nog niet aangetoond'], ['n-geen', 'Niet beoordeeld'], ['n-niet', 'Geen gegevens']]) {
+      const item = e('span', 'legenda-item');
+      item.append(e('i', `swatch ${cls}`), doc.createTextNode(tekst));
+      leg.append(item);
+    }
     p.append(leg);
     this.balkKlas(doc, data, 'Leerlijnenoverzicht');
   },
@@ -474,21 +392,16 @@ Ext.register({
     body.landschap .pagina { max-width: 297mm; }
     .klastabel { width: 100%; border-collapse: collapse; font-size: 11px; }
     .klastabel th, .klastabel td { border: 1px solid #dfe3ea; padding: 5px 6px; vertical-align: middle; }
-    .klastabel thead tr:first-child th, .klastabel > tbody > tr:first-child th { background: #f3f4f6; font-size: 11px; font-weight: 600; color: #333; }
+    .klastabel thead tr:first-child th { background: #f3f4f6; font-size: 11px; font-weight: 600; color: #333; }
     .klastabel th.naamkop, .klastabel td.naam { text-align: left; }
     .klastabel .naamkop { width: 24%; }
     .klastabel td.naam { font-weight: 600; }
-    .klastabel td.naam small { display: block; font-weight: 400; color: #777; font-size: 10px; }
     .klastabel td.nummer, .klastabel th.nummer { text-align: center; }
-    .klastabel tr.totaal td { background: #f7f8f9; font-weight: 600; }
-    .klastabel tr.sectie th { background: #e9eef2; text-align: left; font-size: 11px; padding: 4px 6px; }
-    .klastabel td.statuscel { text-align: center; font-size: 10px; white-space: nowrap; }
-    .st-af { background: #d9f0e2; color: #1b4d2e; } .st-open { background: #fff0cc; color: #7a5a00; }
-    .st-bezig { background: #e3edfb; color: #1f4e79; } .st-laat { background: #f9dcd8; color: #7a1f12; }
-    .st-ns { color: #999; }
-    .klastabel td.niveau { text-align: center; font-size: 10px; }
-    .legenda { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: 10px; color: #555; }
-    .legenda span { padding: 2px 6px; border-radius: 4px; }
+    .klastabel td.stapcel { text-align: center; font-size: 11px; font-weight: 600; padding: 9px 4px; }
+    .legenda { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 14px; font-size: 11px; color: #444; }
+    .legenda strong { font-weight: 600; }
+    .legenda-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legenda .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .12); }
     @page land { size: A4 landscape; margin: 14mm; }
     @media print {
       body { background: #fff; }

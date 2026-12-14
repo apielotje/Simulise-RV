@@ -122,7 +122,7 @@ const BEKIJK = `<!DOCTYPE html><html><head><style>.user-status { width: 30px; he
 // a3: 2 van 3 (oranje), met een herkansing waarvan de laatste poging telt en een leerlijn zonder beoordeling bij a2.
 const W = { weights: [{ level: -1, title: 'Niet beoordeeld' }, { level: 0, title: 'Nog niet aangetoond' }, { level: 1, title: 'Op koers' }, { level: 2, title: 'Boven verwachting' }] };
 const lijn = (id, naam) => ({ id: 'x' + id, aspect: { id, name: naam } });
-const oordeel = (id, naam, score, scoreName, attempt = 1, createdAt = '2026-11-01') => ({ id: 'h' + id + attempt, phase: 1, score, attempt, createdAt, scoreName, aspect: { id, name: naam, skill: { id: 's', ...W } } });
+const oordeel = (id, naam, score, scoreName, attempt = 1, createdAt = '2026-11-01', phase = 1) => ({ id: 'h' + id + attempt, phase, score, attempt, createdAt, scoreName, aspect: { id, name: naam, skill: { id: 's', ...W } } });
 const LEERLIJNEN = {
   a1: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 2, 'Boven verwachting'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers')] },
   a2: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
@@ -130,7 +130,7 @@ const LEERLIJNEN = {
     aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 2), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond', 1)] },
   // a5: gekoppeld, maar alles op "Niet beoordeeld" gezet (score -1)
   a5: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', -1, 'Niet beoordeeld'), oordeel('l2', '2. Conceptualiseren', -1, 'Niet beoordeeld'), oordeel('l3', '3. Ontwerpen', -1, 'Niet beoordeeld')] },
-  a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers'), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
+  a3: { aspects: [lijn('l1', '1. Onderzoeken'), lijn('l2', '2. Conceptualiseren'), lijn('l3', '3. Ontwerpen')], aspectReviewHistory: [oordeel('l1', '1. Onderzoeken', 1, 'Op koers', 1, '2026-11-20', 2), oordeel('l2', '2. Conceptualiseren', 1, 'Op koers', 2, '2026-11-20'), oordeel('l2', '2. Conceptualiseren', 0, 'Nog niet aangetoond'), oordeel('l3', '3. Ontwerpen', 0, 'Nog niet aangetoond')] },
 };
 
 const GROEPEN = [
@@ -709,13 +709,13 @@ const GROEPEN = [
 
   const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
 
-  // ---------- Rapport en klasoverzichten ----------
+  // ---------- Rapport en leerlijnenoverzicht ----------
   const knopR = op.locator('table.table-group-assignments-overview thead th:first-child .ext-rapport-knop');
   await knopR.waitFor({ timeout: 5000 }).catch(() => {});
   check(await knopR.count() === 1, 'rapport: knop in het hoekvak van de tabel');
   await knopR.click();
-  check(await op.evaluate(() => [...document.querySelectorAll('#ext-rapport-menu button')].map((b) => b.dataset.soort).join()) === 'rapport,overzicht,status,leerlijnen',
-    'rapport: keuzemenu met rapport per student en drie klasoverzichten');
+  check(await op.evaluate(() => [...document.querySelectorAll('#ext-rapport-menu button')].map((b) => b.dataset.soort).join()) === 'rapport,leerlijnen',
+    'rapport: keuzemenu met rapport per student en leerlijnenoverzicht');
   const [rapport] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator('#ext-rapport-menu [data-soort="rapport"]').click()]);
   await rapport.waitForSelector('#balk select', { timeout: 15000 }).catch(() => {});
   const rp = await rapport.evaluate(() => ({
@@ -734,42 +734,21 @@ const GROEPEN = [
   if (process.env.RAPPORT_SHOT) await rapport.screenshot({ path: process.env.RAPPORT_SHOT, fullPage: true });
   await rapport.close();
 
-  const openOverzicht = async (soort) => {
-    await knopR.click();
-    const [page] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator(`#ext-rapport-menu [data-soort="${soort}"]`).click()]);
-    await page.waitForSelector('.klastabel', { timeout: 15000 }).catch(() => {});
-    return page;
-  };
-  const overzicht = await openOverzicht('overzicht');
-  const kl = await overzicht.evaluate(() => ({
-    rij: document.querySelector('.klastabel').rows[1] && [...[...document.querySelectorAll('.klastabel tr')][1].cells].map((c) => c.textContent),
-    rijen: document.querySelectorAll('.klastabel tr').length,
-    landschap: document.body.classList.contains('landschap'),
-  }));
-  check(kl.rij?.[0] === 'Student Een' && kl.rij?.[1] === '2' && kl.rij?.[5] === '2' && kl.rij?.[6] === '4 van 5 (80%)' && kl.rijen === 4,
-    `klassoverzicht: overzichtslijst per student met statusaantallen en leerlijnen (${JSON.stringify(kl)})`);
-  await overzicht.close();
-
-  const status = await openOverzicht('status');
-  const st = await status.evaluate(() => ({
-    koppen: [...document.querySelectorAll('.klastabel tr:first-child th')].slice(1).map((x) => x.textContent).join('|'),
-    af: document.querySelectorAll('.statuscel[data-status="FINISHED"]').length,
-    open: document.querySelectorAll('.statuscel[data-status="HANDED_IN"]').length,
-    ns: document.querySelectorAll('.statuscel[data-status="NOT_STARTED"]').length,
-    secties: document.querySelectorAll('.klastabel tr.sectie').length,
-  }));
-  check(st.koppen === 'Student Een|Student Twee' && st.af === 3 && st.open === 1 && st.ns === 4 && st.secties === 2,
-    `statusoverzicht: opdrachten naast studenten met status per cel (${JSON.stringify(st)})`);
-  await status.close();
-
-  const llov = await openOverzicht('leerlijnen');
+  await knopR.click();
+  const [llov] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator('#ext-rapport-menu [data-soort="leerlijnen"]').click()]);
+  await llov.waitForSelector('.klastabel', { timeout: 15000 }).catch(() => {});
   const lv = await llov.evaluate(() => ({
     koppen: [...document.querySelectorAll('.klastabel tr:first-child th')].slice(1).map((x) => x.textContent).join('|'),
-    een: [...[...document.querySelectorAll('.klastabel tr')][1].cells].slice(1).map((x) => x.textContent).join('|'),
-    twee: [...[...document.querySelectorAll('.klastabel tr')][2].cells].slice(1).map((x) => x.textContent).join('|'),
+    een: [...[...document.querySelectorAll('.klastabel tr')][1].cells].slice(1).map((x) => `${x.className}|${x.textContent}`).join(';'),
+    twee: [...[...document.querySelectorAll('.klastabel tr')][2].cells].slice(1).map((x) => `${x.className}|${x.textContent}`).join(';'),
+    leg: [...document.querySelectorAll('.legenda-item')].map((x) => x.textContent).join('|'),
+    tabelTekst: document.querySelector('.klastabel').textContent,
   }));
-  check(lv.koppen === '1. Onderzoeken|2. Conceptualiseren|3. Ontwerpen' && lv.een === 'Boven verwachting|Op koers|Nog niet aangetoond' && lv.twee === 'Op koers|Nog niet aangetoond|Nog niet aangetoond',
-    `leerlijnenoverzicht: per student het hoogste niveau per leerlijn (${JSON.stringify(lv)})`);
+  check(lv.koppen === '1. Onderzoeken|2. Conceptualiseren|3. Ontwerpen' && lv.een === 'stapcel n-1|Stap 2;stapcel n-1|Stap 1;stapcel n-0|Stap 1'
+    && lv.twee === 'stapcel n-1|Stap 1;stapcel n-0|Stap 1;stapcel n-0|Stap 1' && !/Boven verwachting|Op koers|Nog niet aangetoond/.test(lv.tabelTekst),
+    `leerlijnenoverzicht: meest recente niveau (niet hoogste) met alleen kleur en stap in de cel (${JSON.stringify(lv)})`);
+  check(lv.leg === 'Boven verwachting|Op koers|Nog niet aangetoond|Niet beoordeeld|Geen gegevens',
+    `leerlijnenoverzicht: legenda onderaan met de kleuren (${JSON.stringify(lv.leg)})`);
   await llov.close();
 
   // ---------- Eigen filterbalk ----------

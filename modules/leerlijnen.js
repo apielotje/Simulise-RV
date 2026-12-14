@@ -194,7 +194,7 @@ Ext.register({
       const h = laatste.get(id);
       const score = h ? Number(h.score) : -1;
       const oud = !!(open && h && nu && (h.attempt ?? nu) < nu);
-      return { id, naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, score, oud,
+      return { id, naam: String(naam || '').slice(0, 80), fase: h?.phase ?? null, tijd: h ? String(h.createdAt || '') : '', score, oud,
         niveau: h ? String(h.scoreName || '') + (oud ? ' (vorige poging)' : '') : (open ? 'Nog niet beoordeeld' : 'Niet beoordeeld'),
         gehaald: score >= 1 };
     }).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true }));
