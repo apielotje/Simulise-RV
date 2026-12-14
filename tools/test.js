@@ -450,9 +450,26 @@ const GROEPEN = [
   await op.reload();
   await op.waitForTimeout(1000);
   check(vragen.filter((v) => v.naam === 'extLeerlijnen').length === 5, 'leerlijnen: te oude uitslag op de achtergrond ververst');
+  // Wit uit de opslag ("niets beoordeeld", bijv. afgerond vóór het beoordelen) terwijl er nu wel oordelen zijn: niet 12 uur
+  // wit laten, maar meteen vers vragen.
+  await sw.evaluate(() => chrome.storage.local.get('leerlijnenCache').then(({ leerlijnenCache: c }) => {
+    c.a1 = { t: Date.now(), u: { regels: [
+      { id: 'l1', naam: '1. Onderzoeken', fase: null, score: -1, oud: false, niveau: 'Niet beoordeeld', gehaald: false },
+      { id: 'l2', naam: '2. Conceptualiseren', fase: null, score: -1, oud: false, niveau: 'Niet beoordeeld', gehaald: false }] } };
+    return chrome.storage.local.set({ leerlijnenCache: c });
+  }));
+  const voorWit = vragen.filter((v) => v.var?.assignmentAssigned === 'a1').length;
+  await op.reload();
+  await op.waitForFunction(() => document.getElementById('cel-vol')?.getAttribute('data-ext-ll') === 'vol', null, { timeout: 5000 }).catch(() => {});
+  check(await op.evaluate(() => document.getElementById('cel-vol').getAttribute('data-ext-ll')) === 'vol' && vragen.filter((v) => v.var?.assignmentAssigned === 'a1').length === voorWit + 1,
+    'leerlijnen: witte uitslag uit de opslag wordt meteen vers gevraagd en krijgt zijn kleur');
+  const voorKop = vragen.filter((v) => v.var?.assignmentAssigned === 'a3').length;
   const bk = await ctx.newPage();
   bk.on('pageerror', (e) => check(false, `scriptfout op het bekijkscherm: ${e.message}`));
   await bk.goto('https://ma.simulise.com/@s1/assignment/a3/review');
+  await bk.waitForFunction(() => document.getElementById('ext-ll-kop')?.shadowRoot?.childElementCount, null, { timeout: 5000 }).catch(() => {});
+  await bk.waitForTimeout(500);
+  check(vragen.filter((v) => v.var?.assignmentAssigned === 'a3').length > voorKop, `leerlijnen: beoordeelscherm van een afgeronde opdracht vraagt vers (ook met een uitslag in de opslag) (${voorKop} -> ${vragen.filter((v) => v.var?.assignmentAssigned === 'a3').length})`);
   await bk.waitForFunction(() => document.querySelectorAll('.item[data-ext-ll]').length === 3, null, { timeout: 5000 }).catch(() => {});
   const bkKleur = await bk.evaluate(() => ({ ll: ['li-vol', 'li-weinig', 'li-open'].map((id) => document.getElementById(id).getAttribute('data-ext-ll')),
     bg: getComputedStyle(document.querySelector('#li-weinig .user-status')).backgroundColor }));

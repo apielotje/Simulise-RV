@@ -22,7 +22,8 @@
  * Onthouden in chrome.storage.local leerlijnenCache = { <id van de beoordeling>: { t, u } }, zodat een volgende keer
  * niet alles opnieuw geladen wordt. Alleen de id en de uitslag (aantal gehaald, en per leerlijn naam, fase, score en
  * niveau): geen namen of gebruikersnamen van studenten. Wat ouder is dan VERS wordt meteen getoond en op de achtergrond
- * ververst (een beoordeling kan worden aangepast); na BEWAAR dagen zonder gebruik valt een uitslag weg.
+ * ververst (een beoordeling kan worden aangepast); een uitslag "niets beoordeeld" (wit) altijd. Het beoordeelscherm van
+ * een afgeronde opdracht vraagt altijd vers en werkt de opslag bij. Na BEWAAR dagen zonder gebruik valt een uitslag weg.
  */
 Ext.register({
   id: 'leerlijnen',
@@ -118,7 +119,10 @@ Ext.register({
       const u = o.u && Array.isArray(o.u.regels) && !o.u.open ? { ...o.u, ...this.tel(o.u.regels) } : (o.u ?? null);
       const p = Promise.resolve(u);
       this.uitslag.set(k.id, p);
-      if (Date.now() - o.t > this.VERS) { this.rij.push({ k, stil: true }); this.voortgang.totaal++; this.volgende(Ext); }
+      // Te oud, of "niets beoordeeld" (wit): op de achtergrond vers vragen. Wit wordt nooit uit de opslag vertrouwd: vaak
+      // is de opdracht afgerond vóór het beoordelen van de leerlijnen (bijv. eerst Afronden, dan in het web), en dan
+      // bleef de cel tot 12 uur wit terwijl er al een oordeel was.
+      if (Date.now() - o.t > this.VERS || u?.kleur === 'geen') { this.rij.push({ k, stil: true }); this.voortgang.totaal++; this.volgende(Ext); }
       return p;
     }
     const p = new Promise((klaar) => { this.rij.push({ k, klaar }); this.voortgang.totaal++; this.volgende(Ext); });
@@ -377,9 +381,10 @@ Ext.register({
     if (this._kopBezig === k.id + open) return;
     this._kopBezig = k.id + open;
     let u = await (open ? this.haalOpen(Ext, k) : this.haal(Ext, k));
-    // Afgerond: de kop is één vraag, dus vers vragen als de opslag leeg is (bijv. van vóór het beoordelen) of nog geen
-    // leerlijn-id's heeft. Anders bleef "Geen leerlijnen" staan tot de opslag na 12 uur verliep.
-    if (!open && (!u || u.regels.some((r) => !r.id))) {
+    // Afgerond: de kop is één vraag, dus altijd vers vragen (een oordeel kan na het afronden zijn gegeven, aangepast of
+    // teruggetrokken). Dat werkt ook de opslag bij, zodat de cel op de opdrachtenpagina meteen klopt. Lukt het niet,
+    // dan blijft de uitslag uit de opslag staan.
+    if (!open) {
       const d = await Ext.gql('extLeerlijnen', this.VRAAG, { user: k.user, assignmentAssigned: k.id }).then((r) => r.data?.assignmentAssigned).catch(() => null);
       if (d) {
         u = this.reken(d);
