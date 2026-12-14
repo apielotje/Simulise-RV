@@ -403,9 +403,10 @@ Ext.register({
       k.append(e('div', 'label', label), e('div', 'waarde', String(waarde)), e('div', 'sub', sub));
       kaarten.append(k);
     };
+    const ingeleverdPct = a.totaal.totaal ? Math.round((a.totaal.ingeleverd / a.totaal.totaal) * 100) : 0;
     kaart('Studenten', data.studenten.length, 'in deze klas');
     kaart('Opdrachten', a.rijen.length, 'in de tabel');
-    kaart('Ingeleverd', a.totaal.ingeleverd, `${a.totaal.ingeleverd} van ${a.totaal.totaal} cellen`);
+    kaart('Ingeleverd', a.totaal.ingeleverd, `${ingeleverdPct}% ingeleverd`);
     kaart('Op tijd', a.totaal.opTijd, `${a.totaal.opTijdPct}% van ingeleverd`, 'opTijd');
     kaart('Te laat', a.totaal.teLaat, `${a.totaal.teLaatPct}% van ingeleverd`, 'teLaat');
     kaart('Niet ingeleverd', a.totaal.nietIngeleverd, 'deadline verstreken', 'nietIngeleverd');

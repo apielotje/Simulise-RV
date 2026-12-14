@@ -836,9 +836,11 @@ const GROEPEN = [
     hist: [...document.querySelectorAll('.hist-waarde')].map((x) => x.textContent),
     export: document.querySelector('#balk button')?.textContent,
     breed: document.querySelector('.balk-spoor .stapel')?.getBoundingClientRect().width > 10,
+    ingeleverdSub: document.querySelector('.dash-kaart:nth-child(3) .sub')?.textContent,
   }));
   check(db.kaarten.map(([l]) => l).join() === 'Studenten,Opdrachten,Ingeleverd,Op tijd,Te laat,Niet ingeleverd,Nog open'
-    && db.kaarten.map(([, w]) => w).join() === '2,4,4,3,1,2,2', `inlevergedrag: samenvatting met aantallen (${JSON.stringify(db.kaarten)})`);
+    && db.kaarten.map(([, w]) => w).join() === '2,4,4,3,1,2,2' && db.ingeleverdSub === '50% ingeleverd',
+    `inlevergedrag: samenvatting met aantallen en percentage ingeleverd (${JSON.stringify({ kaarten: db.kaarten, sub: db.ingeleverdSub })})`);
   check(JSON.stringify(db.panelen) === '["Per opdracht","Per student","Moment van inleveren","Te laat ingeleverd"]'
     && JSON.stringify(db.rijen) === '[4,2]' && db.segmenten > 0 && db.breed, `inlevergedrag: balken per opdracht en per student (${JSON.stringify(db)})`);
   check(db.hist.join() === '0,3,0,0,0,1,0' && db.laat.length === 1 && db.laat[0].includes('Student Twee')
