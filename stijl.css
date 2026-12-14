@@ -130,8 +130,9 @@ html[data-ext-compact] .review-group-panel .groups-table > .item { flex-shrink: 
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .usercard { background: #2f6fde !important; border-color: #2f6fde !important; }
 html[data-ext-compact] .review-group-panel .groups-table > .item.selected .user-name { color: #fff !important; font-weight: 600 !important; }
 /* Volledige namen (Simulise toont ze alleen uitgeklapt), afgekapt op 100px; de lijst blijft zo smal mogelijk. */
-html[data-ext-compact] .review-group-panel.expanded { width: max-content !important; min-width: 0 !important; flex: none !important; }
-html[data-ext-compact] .review-group-panel.expanded > * { width: auto !important; }
+html[data-ext-compact] .review-group-panel { width: max-content !important; min-width: 0 !important; flex: none !important; }
+html[data-ext-compact] .review-group-panel:not(.expanded) .groups-table > .item .usercard { flex: 0 0 auto !important; padding: 2px 6px !important; }
+html[data-ext-compact] .review-group-panel > * { width: auto !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table { width: max-content !important; min-width: 100% !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item { width: 100% !important; }
 html[data-ext-compact] .review-group-panel.expanded .groups-table > .item .usercard { width: auto !important; min-width: 0 !important; flex: 1 1 auto !important; padding-right: 12px !important; }
