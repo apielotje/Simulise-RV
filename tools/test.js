@@ -140,6 +140,7 @@ const GROEPEN = [
   { __typename: 'SchoolGroup', id: 'id-rv2a', name: 'RV2A', isArchived: false },
   { __typename: 'SchoolGroup', id: 'id-rv2b', name: 'rv2b 2026-2027', isArchived: false },
   { __typename: 'SchoolGroup', id: 'id-rv3a', name: 'RV3A', isArchived: false },
+  { __typename: 'SchoolGroup', id: 'id-rv3b', name: 'RV3B', isArchived: false },
   { __typename: 'SchoolGroup', id: 'id-mep1a', name: 'MEP1A', isArchived: false },
 ];
 
@@ -339,6 +340,32 @@ const GROEPEN = [
   await start.reload();
   await balk.locator('a').first().waitFor({ timeout: 5000 }).catch(() => {});
   check(vragen.filter((v) => v.naam === 'extKlassen').length === voor && (await balk.locator('a').count()) === 5, 'klassen komen de tweede keer uit de cache');
+  // Tandwiel: zelf kiezen welke klassen erin staan, ook B-versies.
+  await balk.locator('.instel').click();
+  const kies = balk.locator('.kies');
+  await kies.locator('input[type=checkbox]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  const opties = await kies.locator('label').evaluateAll((ls) => ls.map((l) => [l.querySelector('input').value, l.querySelector('span').textContent, l.querySelector('input').checked]));
+  check(opties.length === 7 && opties.some(([v, t]) => v === 'RV3B' && t === 'RV3B') && opties.some(([v, t]) => v === 'rv2b 2026-2027' && t === 'RV2B')
+    && opties.filter(([, , aan]) => aan).map(([v]) => v).sort().join() === 'RV1A,RV1B,RV2A,RV3A,rv2b 2026-2027',
+    `klassen kiezen: alle huidige groepen als keuze, standaard de bekende klassen aangevinkt (${JSON.stringify(opties)})`);
+  await kies.locator('input[value="RV3B"]').check();
+  await kies.locator('input[value="RV3A"]').uncheck();
+  await kies.locator('.opslaan').click();
+  await start.waitForFunction(() => [...document.querySelectorAll('#ext-klassen')].length === 1
+    && [...document.getElementById('ext-klassen').shadowRoot.querySelectorAll('.klassen a')].some((a) => a.textContent === 'RV3B'), null, { timeout: 5000 }).catch(() => {});
+  const keuzeLinks = await balk.locator('.klassen a').evaluateAll((as) => as.map((a) => [a.textContent, a.getAttribute('href')]));
+  check(JSON.stringify(keuzeLinks) === JSON.stringify([
+    ['RV1A', '/groups/school/id-rv1a/assignments?filters='], ['RV1B', '/groups/school/id-rv1b/assignments?filters='],
+    ['RV2A', '/groups/school/id-rv2a/assignments?filters='], ['RV2B', '/groups/school/id-rv2b/assignments?filters='],
+    ['RV3B', '/groups/school/id-rv3b/assignments?filters=']]),
+    `klassen kiezen: eigen selectie op de balk, inclusief RV3B (${JSON.stringify(keuzeLinks)})`);
+  check(JSON.stringify((await sw.evaluate(() => chrome.storage.sync.get('klassenKeuze'))).klassenKeuze) === JSON.stringify(['RV1A', 'RV1B', 'RV2A', 'rv2b 2026-2027', 'RV3B']),
+    'klassen kiezen: selectie bewaard in chrome.storage.sync');
+  await sw.evaluate(() => chrome.storage.sync.remove('klassenKeuze'));
+  await start.waitForFunction(() => {
+    const sh = document.getElementById('ext-klassen')?.shadowRoot;
+    return sh && [...sh.querySelectorAll('.klassen a')].some((a) => a.textContent === 'RV3A') && ![...sh.querySelectorAll('.klassen a')].some((a) => a.textContent === 'RV3B');
+  }, null, { timeout: 5000 }).catch(() => {});
   // Uitzetten in de instellingen
   await sw.evaluate(() => chrome.storage.sync.set({ klassen: false }));
   await start.waitForTimeout(300);

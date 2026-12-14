@@ -3,19 +3,44 @@
  * De id's staan niet vast in de code: we zoeken de klassen op naam op tussen je eigen groepen in Simulise
  * (dezelfde vraag als de app, viewer.groupsByType met only SCHOOL_GROUP). Gearchiveerde groepen (eerdere schooljaren,
  * vaak met dezelfde naam) vallen weg. Zo blijft het werken als een klas een nieuw schooljaar een nieuwe id krijgt.
- * Onthouden in chrome.storage.local klassenCache = { tijd, lijst: [{ id, naam }] }: alleen klasnamen, 6 uur houdbaar.
+ * Welke klassen getoond worden: standaard KLASSEN, of de selectie in chrome.storage.sync klassenKeuze (namen van
+ * groepen, gekozen via het tandwiel op de klassenbalk). Onthouden in chrome.storage.local klassenCache = { tijd, lijst:
+ * [{ id, naam }] }: alleen klasnamen, 6 uur houdbaar.
  */
 globalThis.ExtKlassen = {
-  KLASSEN: ['RV1A', 'RV1B', 'RV2A', 'RV2B', 'RV3A', 'RV4A'],   // pas deze lijst aan voor andere klassen
+  KLASSEN: ['RV1A', 'RV1B', 'RV2A', 'RV2B', 'RV3A', 'RV4A'],   // standaard als er nog geen keuze is
+  SLEUTEL: 'klassenKeuze',
   HOUDBAAR: 6 * 60 * 60 * 1000,
   VRAAG: `query extKlassen($page: Int, $perPage: Int!, $filters: [String!]!, $only: GroupType!) {
     viewer { id groupsByType(page: $page, first: $perPage, filters: $filters, only: $only) {
       data { __typename ... on SchoolGroup { id name isArchived } } paginatorInfo { hasMorePages } } } }`,
 
-  /* Per klascode { code, id, naam }, of { code } als je die klas niet (meer) hebt. Gooit een fout als Simulise
+  /* Gekozen groepsnamen uit chrome.storage.sync, of null als er nog geen keuze is gemaakt. */
+  async keuze() {
+    try {
+      const o = await chrome.storage.sync.get(this.SLEUTEL);
+      const k = o?.[this.SLEUTEL];
+      return Array.isArray(k) ? k.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 60)) : null;
+    } catch { return null; }
+  },
+
+  /* Korte naam voor de knop: "rv2b 2026-2027" -> "RV2B"; anders de naam zelf. */
+  kort(naam) {
+    const n = String(naam || '').trim();
+    const eerste = n.split(/\s+/)[0];
+    return /^[a-z]{1,6}\d+[a-z]?$/i.test(eerste) ? eerste.toUpperCase() : n;
+  },
+
+  /* Per klas { code, id, naam }, of { code } als je die klas niet (meer) hebt. Gooit een fout als Simulise
    * niet antwoordt. */
   async lijst(Ext) {
+    const keuze = await this.keuze();
     const groepen = await this.groepen(Ext);
+    if (keuze) return keuze.map((naam) => {
+      const g = groepen.find((x) => x.naam === naam) || this.zoek(groepen, naam);
+      const code = this.kort(naam);
+      return g ? { code, id: g.id, naam: g.naam } : { code };
+    });
     return this.KLASSEN.map((code) => {
       const g = this.zoek(groepen, code);
       return g ? { code, id: g.id, naam: g.naam } : { code };

@@ -7,10 +7,12 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 ## Opbouw
 - `modules.js` (MODULES + STANDAARD), `kern.js` (`Ext`: register, klaar, eigenVak, volg, gql), `start.js`
 - `brug.js` (world MAIN): GraphQL met de sessie van de app, via postMessage `ext-gql` / `ext-gql-antwoord`
-- `modules/klassen.js`: balk met klasknoppen (KLASSEN, nu RV1A t/m RV4A) boven de tegels van de startpagina, naar
+- `modules/klassen.js`: balk met klasknoppen boven de tegels van de startpagina, naar
   `/groups/school/<id>/assignments?filters=`. Id's op naam via `extKlassen` (viewer.groupsByType only SCHOOL_GROUP,
-  zonder gearchiveerde), cache chrome.storage.local `klassenCache` 6 uur. Startpagina = `.s-card` in beeld en (Start actief,
-  of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
+  zonder gearchiveerde), cache chrome.storage.local `klassenCache` 6 uur. Standaard `KLASSEN` (RV1A t/m RV4A), of de
+  selectie in chrome.storage.sync `klassenKeuze` (namen van groepen). Tandwiel-knopje op de balk opent een kieslijst met
+  alle huidige SCHOOL_GROUP-groepen (aanvinken welke klassen erin staan, opslaan); leeg = melding "Geen klassen gekozen".
+  Startpagina = `.s-card` in beeld en (Start actief, of adres "/", of tegel met link naar /assignments/assigned). Op de echte startpagina (/@gebruiker) gecontroleerd: Start is daar
   actief en er staat een tegel met /assignments/assigned; de balk komt voor `div.p-0` (het tegelblok) en verschijnt pas
   na het ophalen van de klassen.
 - `modules/slank.js`: alleen CSS (`html[data-ext-slank]`): bovenbalk `header.header.navbar` 60 -> 40px (niet de paginakop
@@ -21,7 +23,8 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
 - `modules/startmenu.js` (niet in MODULES, altijd aan): item "Klassen" (li.ext-menu-klassen, oog/oog doorgestreept) in
   het menu Aanpassen op Start; zet chrome.storage.sync `klassen` om, net als het zijpaneel. Dat menu (ul.dropdown-menu
   naast button "Aanpassen") bestaat alleen zolang het open is; Ext.volg (50 ms) zet het item erin.
-- `klassenlijst.js` (`ExtKlassen`): KLASSEN, id's op naam, klassenCache; gedeeld door klassen en filterbalk.
+- `klassenlijst.js` (`ExtKlassen`): KLASSEN (standaard) of `klassenKeuze` uit chrome.storage.sync, id's op naam,
+  klassenCache; gedeeld door klassen en filterbalk.
 - `modules/filterbalk.js`: verbergt de filterbalk van Simulise (`.row:has(.selectize-eloGroupAssignments)`) en zet
   er een eigen balk voor: klasknoppen (huidige gemarkeerd) + knoppen per module van de RV-meetmomenten.
   Alleen titels (`a.divider-plan`) als "RV26-M01-You Connect-Finishweek" / "RV24 M08 finishweek": RV + cohort, M + nr,
