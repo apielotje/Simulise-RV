@@ -78,7 +78,10 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   dezelfde vraag als de deadline in leerlijnen.js (`endDate`, `deliveredAt` per cel met link, 4 tegelijk, alleen in geheugen);
   zonder deadline uit de GraphQL-vraag valt hij terug op "Deadline: ..." in de tabel. Knop "Export csv" downloadt alle cellen
   met `;`-scheiding en BOM (Klas;Student;Sectie;Opdracht;Deadline;Status;Ingeleverd;Te laat;Dagen t.o.v. deadline;Categorie).
-  Namen alleen in dat venster en de csv, niet bewaard. Module heet in het zijpaneel "Rapport en data".
+  Namen alleen in dat venster en de csv, niet bewaard. Module heet in het zijpaneel "Rapport en data". Boven het dashboard
+  dezelfde filterbalk (klassen als links naar Simulise, modules M01/M02 met dezelfde titelregel en mFilter in
+  chrome.storage.local); filtert kaarten, balken, histogram, late lijst en de csv. De data-pagina leest daarvoor ook
+  rijen die op de opdrachtenpagina weggefilterd zijn (`lees(true)`).
 - `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
   linkt altijd naar /view, en op /view zet Simulise geen blok Beoordelen, dus geen web; de studentenlijst linkt wel naar /review).
   Oude href in `data-ext-view`, uit = terug. Op /review van een afgeronde opdracht is er geen statusbalk, dus teruggeven doet niets.

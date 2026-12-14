@@ -847,6 +847,45 @@ const GROEPEN = [
     && db.laat[0].includes('RV26-M02-Kunstkamer-Pitstopweek') && /1,7 dagen te laat/.test(db.laat[0]),
     `inlevergedrag: histogram en te late inlevering (${JSON.stringify({ hist: db.hist, laat: db.laat })})`);
   check(db.export === 'Export csv', 'inlevergedrag: exportknop in het dashboard');
+  const fbData = await dataTab.evaluate(() => ({
+    boven: (() => { const f = document.querySelector('.dash-filter'), k = document.querySelector('.kaarten');
+      return !!(f && k && (f.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
+    nu: document.querySelector('.dash-filter .klassen a.nu')?.textContent,
+    klassen: document.querySelectorAll('.dash-filter .klassen a').length,
+    modules: [...document.querySelectorAll('.dash-filter .modules button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
+    telling: document.querySelector('.dash-filter .telling')?.textContent,
+  }));
+  check(fbData.boven && fbData.nu === 'RV1A' && fbData.klassen === 5
+    && JSON.stringify(fbData.modules) === '[["Alle","true"],["M01","false"],["M02","false"]]' && fbData.telling === '',
+    `inlevergedrag: filterbalk boven het dashboard met klassen en modules (${JSON.stringify(fbData)})`);
+  await dataTab.click('.dash-filter .modules button[data-code="M01"]');
+  await dataTab.waitForFunction(() => document.querySelector('.dash-filter .telling')?.textContent === '1 van 4 opdrachten', null, { timeout: 3000 }).catch(() => {});
+  const fbM01 = await dataTab.evaluate(() => ({
+    kaarten: [...document.querySelectorAll('.dash-kaart')].map((k) => [k.querySelector('.label').textContent, k.querySelector('.waarde').textContent]),
+    rij: document.querySelectorAll('.balken')[0]?.querySelectorAll('.balk-rij').length,
+    telling: document.querySelector('.dash-filter .telling')?.textContent,
+    pressed: [...document.querySelectorAll('.dash-filter .modules button')].map((b) => b.getAttribute('aria-pressed')),
+  }));
+  check(fbM01.rij === 1 && fbM01.telling === '1 van 4 opdrachten' && JSON.stringify(fbM01.pressed) === '["false","true","false"]'
+    && JSON.stringify(fbM01.kaarten.map(([l, w]) => l + w)) === '["Studenten2","Opdrachten1","Ingeleverd2","Op tijd2","Te laat0","Niet ingeleverd0","Nog open0"]',
+    `inlevergedrag: filter M01 werkt op de hele data-pagina (${JSON.stringify(fbM01)})`);
+  await dataTab.click('.dash-filter .modules button[data-code="M02"]');
+  await dataTab.waitForFunction(() => document.querySelector('.dash-filter .telling')?.textContent === '2 van 4 opdrachten', null, { timeout: 3000 }).catch(() => {});
+  const fbM02 = await dataTab.evaluate(() => ({
+    rij: document.querySelectorAll('.balken')[0]?.querySelectorAll('.balk-rij').length,
+    late: document.querySelectorAll('.laat-lijst li').length,
+    telling: document.querySelector('.dash-filter .telling')?.textContent,
+  }));
+  check(fbM02.rij === 2 && fbM02.late === 1 && fbM02.telling === '2 van 4 opdrachten', `inlevergedrag: meerdere modules tegelijk (${JSON.stringify(fbM02)})`);
+  await dataTab.click('.dash-filter .modules button');
+  await dataTab.waitForFunction(() => document.querySelectorAll('.dash-filter .modules button')[1]?.getAttribute('aria-pressed') === 'false'
+    && !document.querySelector('.dash-filter .telling')?.textContent, null, { timeout: 3000 }).catch(() => {});
+  const fbAlle = await dataTab.evaluate(() => ({
+    kaarten: [...document.querySelectorAll('.dash-kaart')].map((k) => [k.querySelector('.label').textContent, k.querySelector('.waarde').textContent]),
+    rij: document.querySelectorAll('.balken')[0]?.querySelectorAll('.balk-rij').length,
+  }));
+  check(fbAlle.rij === 4 && JSON.stringify(fbAlle.kaarten.map(([l, w]) => l + w)) === '["Studenten2","Opdrachten4","Ingeleverd4","Op tijd3","Te laat1","Niet ingeleverd2","Nog open2"]',
+    `inlevergedrag: Alle zet de filter weer uit (${JSON.stringify(fbAlle)})`);
   const [download] = await Promise.all([dataTab.waitForEvent('download', { timeout: 5000 }).catch(() => null), dataTab.click('#balk button')]);
   let csv = '';
   if (download) csv = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');

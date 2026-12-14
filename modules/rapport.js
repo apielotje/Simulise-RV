@@ -136,7 +136,7 @@ Ext.register({
   },
 
   /* Leest de tabel: studenten (kolommen) en secties met opdrachten (rijen). */
-  lees() {
+  lees(alles = false) {
     const t = document.querySelector('table.table-group-assignments-overview');
     const kop = t.rows[0];
     const studenten = [...kop.cells].slice(1).map((th) => ({ naam: this.tekst(th) || '?', opdrachten: [] }));
@@ -145,7 +145,7 @@ Ext.register({
     for (const r of [...t.tBodies].flatMap((b) => [...b.rows])) {
       const titel = r.querySelector('td.divider-title');
       if (titel) { sectie = { naam: this.tekst(titel), rijen: [] }; secties.push(sectie); continue; }
-      if (r.hasAttribute('data-ext-gefilterd')) continue;
+      if (!alles && r.hasAttribute('data-ext-gefilterd')) continue;
       const cellen = [...r.cells];
       const eerste = cellen[0];
       const naam = this.tekst(eerste.querySelector('a.divider-plan, a')) || this.tekst(eerste);
@@ -260,39 +260,15 @@ Ext.register({
     return t;
   },
 
-  analyseer(data, deadlines) {
-    const nu = Date.now();
-    const cellen = [];
-    const rijen = [];
-    for (const sectie of data.secties) {
-      for (const rij of sectie.rijen) {
-        const rijDatum = this.datumUitTekst(rij.deadline);
-        const perStudent = data.studenten.map((st, i) => {
-          const c = rij.cellen[i] || { status: '', user: null, id: null };
-          const d = c.id && c.user ? deadlines.get(`${c.user}|${c.id}`) : null;
-          const eind = d?.endDate ? new Date(d.endDate) : rijDatum;
-          const eindGeldig = eind && !isNaN(eind) ? eind : null;
-          const ing = d?.deliveredAt ? new Date(d.deliveredAt) : null;
-          const ingGeldig = ing && !isNaN(ing) ? ing : null;
-          const ingeleverd = !!ingGeldig || c.status === 'FINISHED' || c.status === 'HANDED_IN';
-          let soort;
-          if (ingeleverd) soort = ingGeldig && eindGeldig ? (ingGeldig.getTime() > eindGeldig.getTime() ? 'teLaat' : 'opTijd') : 'onbekend';
-          else soort = c.status === 'DEADLINE_PAST' || (eindGeldig && eindGeldig.getTime() < nu) ? 'nietIngeleverd' : 'loopt';
-          const dagen = ingGeldig && eindGeldig ? (ingGeldig.getTime() - eindGeldig.getTime()) / 86400000 : null;
-          const detail = {
-            klas: data.klas, student: st.naam, studentIndex: i, sectie: sectie.naam, opdracht: rij.naam,
-            deadline: eindGeldig, deadlineTekst: d?.endDate && eindGeldig ? this.datumTekst(eindGeldig) : rij.deadline,
-            statusTekst: this.STATUS[c.status] || c.status || 'Niet begonnen',
-            ingeleverd: ingGeldig, ingeleverdTekst: this.datumTekst(ingGeldig),
-            soort, dagen,
-          };
-          cellen.push(detail);
-          return detail;
-        });
-        const deadlineTekst = perStudent.find((x) => x.deadlineTekst)?.deadlineTekst || '';
-        rijen.push({ sectie: sectie.naam, naam: rij.naam, deadlineTekst, cellen: perStudent, tel: this.telSoorten(perStudent) });
-      }
-    }
+  moduleCode(titel) {
+    const m = String(titel || '').trim().match(/^RV\d{2}[-\s]+M0*(\d{1,2})(?![0-9])(.*)$/i);
+    return m && /pitstop|finish/i.test(m[2]) ? `M${m[1].padStart(2, '0')}` : null;
+  },
+
+  groepId() { return decodeURIComponent(location.pathname.split('/')[3] || ''); },
+
+  samenvatting(data, rijen) {
+    const cellen = rijen.flatMap((r) => r.cellen);
     const perStudent = data.studenten.map((st, i) => {
       const lijst = cellen.filter((c) => c.studentIndex === i);
       return { naam: st.naam, cellen: lijst, tel: this.telSoorten(lijst) };
@@ -316,6 +292,53 @@ Ext.register({
     return { cellen, rijen, perStudent, totaal, bins, teLaat };
   },
 
+  analyseer(data, deadlines) {
+    const nu = Date.now();
+    const rijen = [];
+    for (const sectie of data.secties) {
+      for (const rij of sectie.rijen) {
+        const rijDatum = this.datumUitTekst(rij.deadline);
+        const perStudent = data.studenten.map((st, i) => {
+          const c = rij.cellen[i] || { status: '', user: null, id: null };
+          const d = c.id && c.user ? deadlines.get(`${c.user}|${c.id}`) : null;
+          const eind = d?.endDate ? new Date(d.endDate) : rijDatum;
+          const eindGeldig = eind && !isNaN(eind) ? eind : null;
+          const ing = d?.deliveredAt ? new Date(d.deliveredAt) : null;
+          const ingGeldig = ing && !isNaN(ing) ? ing : null;
+          const ingeleverd = !!ingGeldig || c.status === 'FINISHED' || c.status === 'HANDED_IN';
+          let soort;
+          if (ingeleverd) soort = ingGeldig && eindGeldig ? (ingGeldig.getTime() > eindGeldig.getTime() ? 'teLaat' : 'opTijd') : 'onbekend';
+          else soort = c.status === 'DEADLINE_PAST' || (eindGeldig && eindGeldig.getTime() < nu) ? 'nietIngeleverd' : 'loopt';
+          const dagen = ingGeldig && eindGeldig ? (ingGeldig.getTime() - eindGeldig.getTime()) / 86400000 : null;
+          return {
+            klas: data.klas, student: st.naam, studentIndex: i, sectie: sectie.naam, opdracht: rij.naam,
+            deadline: eindGeldig, deadlineTekst: d?.endDate && eindGeldig ? this.datumTekst(eindGeldig) : rij.deadline,
+            statusTekst: this.STATUS[c.status] || c.status || 'Niet begonnen',
+            ingeleverd: ingGeldig, ingeleverdTekst: this.datumTekst(ingGeldig),
+            soort, dagen,
+          };
+        });
+        const deadlineTekst = perStudent.find((x) => x.deadlineTekst)?.deadlineTekst || '';
+        rijen.push({
+          sectie: sectie.naam, naam: rij.naam, module: this.moduleCode(rij.naam), deadlineTekst,
+          cellen: perStudent, tel: this.telSoorten(perStudent),
+        });
+      }
+    }
+    return this.samenvatting(data, rijen);
+  },
+
+  async haalModuleFilter() {
+    try {
+      const { mFilter } = await chrome.storage.local.get('mFilter');
+      return new Set((Array.isArray(mFilter) ? mFilter : []).filter((c) => /^M\d{2}$/.test(c)));
+    } catch { return new Set(); }
+  },
+
+  async haalKlassen(Ext) {
+    try { return globalThis.ExtKlassen ? await ExtKlassen.lijst(Ext) : []; } catch { return []; }
+  },
+
   async maakData() {
     const w = window.open('', '_blank');
     if (!w) { alert('Het venster voor het dashboard werd geblokkeerd. Sta pop-ups toe voor Simulise.'); return; }
@@ -324,14 +347,26 @@ Ext.register({
     doc.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Inlevergedrag</title><style>${this.CSS}</style></head>
       <body class="dashboard"><div class="balk" id="balk"><strong>Inlevergedrag</strong><span class="meta" id="laden">Gegevens ophalen…</span></div><main id="inhoud"></main></body></html>`);
     doc.close();
-    const data = this.lees();
+    const data = this.lees(true);
     doc.title = `Inlevergedrag ${data.klas}`.trim();
     const laden = doc.getElementById('laden');
-    const deadlines = await this.haalDeadlines(Ext, data, (k, n) => {
-      laden.textContent = n ? `Inlevermomenten ophalen: ${k} van ${n}` : `${data.studenten.length} studenten`;
-    });
+    const [deadlines, kies, klassen] = await Promise.all([
+      this.haalDeadlines(Ext, data, (k, n) => {
+        laden.textContent = n ? `Inlevermomenten ophalen: ${k} van ${n}` : `${data.studenten.length} studenten`;
+      }),
+      this.haalModuleFilter(),
+      this.haalKlassen(Ext),
+    ]);
     if (!this.aan) return;
-    this.vulDashboard(doc, data, this.analyseer(data, deadlines));
+    const basis = this.analyseer(data, deadlines);
+    const alle = [...new Set(basis.rijen.map((r) => r.module).filter(Boolean))].sort();
+    const groepId = this.groepId();
+    const toon = () => {
+      const actief = new Set(alle.filter((c) => kies.has(c)));
+      const rijen = actief.size ? basis.rijen.filter((r) => actief.has(r.module)) : basis.rijen;
+      this.vulDashboard(doc, data, this.samenvatting(data, rijen), { alle, actief, kies, klassen, groepId, basis, bijFilter: toon });
+    };
+    toon();
   },
 
   maakLegenda(doc, e) {
@@ -385,7 +420,56 @@ Ext.register({
     return paneel;
   },
 
-  vulDashboard(doc, data, a) {
+  maakFilterbalk(doc, e, data, a, f) {
+    const bar = e('div', 'dash-filter');
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Filters');
+    const kg = e('div', 'groep klassen');
+    kg.append(e('span', 'kop', 'Klassen'));
+    if (!f.klassen.length) {
+      kg.append(e('span', 'klas', data.klas || 'Klas'));
+    } else {
+      for (const k of f.klassen) {
+        if (k.id) {
+          const link = e('a', k.id === f.groepId ? 'nu' : '', k.code);
+          link.href = new URL(ExtKlassen.adres(k.id), location.href).href;
+          link.title = `Opdrachten van ${k.naam}`;
+          if (k.id === f.groepId) link.setAttribute('aria-current', 'page');
+          kg.append(link);
+        } else {
+          const s = e('span', 'klas', k.code);
+          s.title = `${k.code} staat niet tussen je groepen in Simulise (of is gearchiveerd)`;
+          kg.append(s);
+        }
+      }
+    }
+    const mg = e('div', 'groep modules');
+    mg.append(e('span', 'kop', 'Modules'));
+    const maak = (tekst, code) => {
+      const b = e('button', null, tekst);
+      b.type = 'button';
+      if (code) b.dataset.code = code;
+      const aan = code ? f.actief.has(code) : !f.actief.size;
+      b.setAttribute('aria-pressed', String(aan));
+      b.addEventListener('click', () => {
+        if (code) { if (f.kies.has(code)) f.kies.delete(code); else f.kies.add(code); }
+        else f.kies.clear();
+        chrome.storage.local.set({ mFilter: [...f.kies].sort() }).catch(() => {});
+        f.bijFilter();
+      });
+      mg.append(b);
+    };
+    if (!f.alle.length) mg.append(e('span', 'melding', 'geen M-codes in de titels'));
+    else {
+      maak('Alle');
+      for (const c of f.alle) maak(c, c);
+    }
+    const telling = f.actief.size ? `${a.rijen.length} van ${f.basis.rijen.length} opdrachten` : '';
+    bar.append(kg, e('span', 'scheiding'), mg, e('span', 'telling', telling));
+    return bar;
+  },
+
+  vulDashboard(doc, data, a, f) {
     const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
     const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
     const balk = doc.getElementById('balk');
@@ -396,7 +480,9 @@ Ext.register({
     balk.append(e('strong', null, 'Inlevergedrag'), meta, knop);
     const wrap = doc.getElementById('inhoud');
     wrap.className = 'dash';
+    wrap.textContent = '';
 
+    wrap.append(this.maakFilterbalk(doc, e, data, a, f));
     const kaarten = e('div', 'kaarten');
     const kaart = (label, waarde, sub, cls) => {
       const k = e('div', `dash-kaart${cls ? ' ' + cls : ''}`);
@@ -710,6 +796,19 @@ Ext.register({
     body.dashboard .balk .meta { color: rgba(255, 255, 255, .72); font-size: 12px; }
     body.dashboard .balk > button { margin-left: auto; }
     .dash { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+    .dash-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-radius: 8px;
+      background: #fff; border: 1px solid #e3e6ea; font: 13px system-ui, sans-serif; color: #1e2328; margin-bottom: 14px; }
+    .dash-filter .groep { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .dash-filter .kop { font-weight: 600; margin-right: 2px; }
+    .dash-filter .scheiding { width: 1px; align-self: stretch; background: #e3e6ea; }
+    .dash-filter a, .dash-filter button, .dash-filter span.klas { display: inline-block; padding: 3px 11px; border-radius: 999px;
+      font: 600 12px system-ui, sans-serif; text-decoration: none; border: 1px solid #0e8a74; background: #fff; color: #0e8a74; cursor: pointer; }
+    .dash-filter a:hover, .dash-filter button:hover { background: #e6f4f1; }
+    .dash-filter a.nu, .dash-filter button[aria-pressed="true"] { background: #0e8a74; color: #fff; }
+    .dash-filter a:focus-visible, .dash-filter button:focus-visible { outline: 2px solid #0e8a74; outline-offset: 2px; }
+    .dash-filter span.klas { border-color: #e3e6ea; color: #8a93a0; cursor: help; }
+    .dash-filter .melding, .dash-filter .telling { color: #8a93a0; font-weight: 400; }
+    .dash-filter .telling { margin-left: auto; }
     .kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .dash-kaart { background: #fff; border: 1px solid #e1e5eb; border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
     .dash-kaart .label { color: #6b7280; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
