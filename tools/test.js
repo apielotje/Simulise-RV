@@ -850,14 +850,14 @@ const GROEPEN = [
   const fbData = await dataTab.evaluate(() => ({
     boven: (() => { const f = document.querySelector('.dash-filter'), k = document.querySelector('.kaarten');
       return !!(f && k && (f.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
-    nu: document.querySelector('.dash-filter .klassen a.nu')?.textContent,
-    klassen: document.querySelectorAll('.dash-filter .klassen a').length,
+    nu: document.querySelector('.dash-filter .klassen span.klas.nu')?.textContent,
+    links: document.querySelectorAll('.dash-filter a').length,
     modules: [...document.querySelectorAll('.dash-filter .modules button')].map((b) => [b.textContent, b.getAttribute('aria-pressed')]),
     telling: document.querySelector('.dash-filter .telling')?.textContent,
   }));
-  check(fbData.boven && fbData.nu === 'RV1A' && fbData.klassen === 5
+  check(fbData.boven && fbData.nu === 'Groepen' && fbData.links === 0
     && JSON.stringify(fbData.modules) === '[["Alle","true"],["M01","false"],["M02","false"]]' && fbData.telling === '',
-    `inlevergedrag: filterbalk boven het dashboard met klassen en modules (${JSON.stringify(fbData)})`);
+    `inlevergedrag: filterbalk boven het dashboard met klas als label en modules (${JSON.stringify(fbData)})`);
   await dataTab.click('.dash-filter .modules button[data-code="M01"]');
   await dataTab.waitForFunction(() => document.querySelector('.dash-filter .telling')?.textContent === '1 van 4 opdrachten', null, { timeout: 3000 }).catch(() => {});
   const fbM01 = await dataTab.evaluate(() => ({
@@ -912,6 +912,20 @@ const GROEPEN = [
   check(await zichtbaar('rij') && !(await zichtbaar('rij-m')) && !(await zichtbaar('rij-b')) && !(await zichtbaar('rij-x')), 'M02 aan: alleen het RV-meetmoment van M02');
   check(!(await op.evaluate(() => getComputedStyle(document.querySelector('tr.active')).display !== 'none')) && !(await zichtbaar('tussen')), 'lege sectie Meetmomenten verdwijnt met zijn tussenrij');
   check((await fb.locator('.telling').textContent()) === '1 van 4 opdrachten', `telling (${await fb.locator('.telling').textContent()})`);
+  const [filterTab] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator('thead th:first-child .ext-data-knop').click()]);
+  await filterTab.waitForSelector('.kaarten .dash-kaart', { timeout: 15000 }).catch(() => {});
+  const fDash = await filterTab.evaluate(() => ({
+    opdrachten: [...document.querySelectorAll('.dash-kaart')].find((k) => k.querySelector('.label').textContent === 'Opdrachten')?.querySelector('.waarde').textContent,
+    rijen: document.querySelectorAll('.balken')[0]?.querySelectorAll('.balk-rij').length,
+    namen: [...document.querySelectorAll('.balken')[0]?.querySelectorAll('.balk-naam > div:first-child') || []].map((x) => x.textContent),
+    knoppen: [...document.querySelectorAll('.dash-filter .modules button')].map((b) => b.textContent),
+    pressed: [...document.querySelectorAll('.dash-filter .modules button[aria-pressed="true"]')].map((b) => b.textContent),
+    links: document.querySelectorAll('.dash-filter a').length,
+  }));
+  check(fDash.opdrachten === '1' && fDash.rijen === 1 && fDash.namen.join() === 'RV26-M02-Kunstkamer-Pitstopweek'
+    && fDash.knoppen.join() === 'Alle,M02' && fDash.pressed.join() === 'M02' && fDash.links === 0,
+    `inlevergedrag: dashboard volgt de filterstand van de opdrachtenpagina, zonder weggelaten rijen op te halen (${JSON.stringify(fDash)})`);
+  await filterTab.close();
   await fb.locator('.modules button', { hasText: 'M01' }).click();
   check(await zichtbaar('rij') && await zichtbaar('rij-m') && !(await zichtbaar('rij-b')) && !(await zichtbaar('rij-x')), 'M01 erbij: RV-meetmoment M01, niet burgerschap M1 of Module 1 Nederlands');
   await fb.locator('.modules button', { hasText: 'Alle' }).click();
