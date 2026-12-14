@@ -32,9 +32,10 @@
   window.fetch = function (input, init) {
     try {
       const url = typeof input === 'string' ? input : input?.url || '';
-      if (!bron && /\/\/api\.simulise\.com\/graphql/.test(url) && init?.body) {
-        bron = { url, headers: init.headers, credentials: init.credentials };
-        wachtrij.splice(0).forEach(stel);
+      if (/\/\/api\.simulise\.com\/graphql/.test(url) && init?.body) {
+        const nieuw = !bron;
+        bron = { url, headers: init.headers, credentials: init.credentials };   // houd headers actueel (tokens)
+        if (nieuw) wachtrij.splice(0).forEach(stel);
       }
     } catch { /* nooit de pagina breken */ }
     return echteFetch.apply(this, arguments);

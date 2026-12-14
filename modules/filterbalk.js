@@ -104,9 +104,18 @@ Ext.register({
 
   async vulKlassen(vak) {
     let klassen;
-    try { klassen = await ExtKlassen.lijst(this.Ext); }
-    catch (e) { vak.querySelector('.melding').textContent = `niet geladen: ${e.message}`; return; }
-    vak.querySelector('.melding').remove();
+    for (let poging = 0; ; poging++) {
+      try { klassen = await ExtKlassen.lijst(this.Ext); break; }
+      catch (e) {
+        if (!this.aan || !vak.isConnected) return;
+        const melding = vak.querySelector('.melding');
+        if (melding) melding.textContent = poging < 2 ? `laden… (${e.message})` : `niet geladen: ${e.message}`;
+        if (poging >= 2) return;
+        await new Promise((r) => setTimeout(r, 2000 * (poging + 1)));
+        if (!this.aan || !vak.isConnected) return;
+      }
+    }
+    vak.querySelector('.melding')?.remove();
     for (const k of klassen) {
       if (k.id) {
         const a = document.createElement('a');
