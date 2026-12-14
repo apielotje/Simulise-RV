@@ -54,8 +54,8 @@ Ext.register({
   vergelijk(a, b) {
     const k = this.keuze.sleutel;
     if (k === 'status') {
-      const d = this.rang(a.item) - this.rang(b.item);
-      if (d) return d;
+      // Geen tiebreak op naam: ingeklapt zijn de namen niet in de DOM, dan zou de volgorde bij in-/uitklappen wisselen.
+      return this.rang(a.item) - this.rang(b.item);
     } else {
       const va = this.delen(a.naam), vb = this.delen(b.naam);
       const eerste = k === 'voornaam' ? 'voornaam' : 'achternaam';
