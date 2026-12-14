@@ -6,10 +6,10 @@
  */
 /* Groepen in het zijpaneel, in deze volgorde. */
 globalThis.GROEPEN = [
-  { id: 'interface', naam: 'Algemene interface', open: '/' },
-  { id: 'start', naam: 'Startscherm', open: '/' },
-  { id: 'overzicht', naam: 'Opdrachtenpagina', open: 'groep' },
-  { id: 'review', naam: 'Beoordelscherm', open: '/assignments/assigned?filters=status:HANDED_IN' },
+  { id: 'interface', naam: 'Algemene interface' },
+  { id: 'start', naam: 'Startscherm' },
+  { id: 'overzicht', naam: 'Opdrachtenpagina' },
+  { id: 'review', naam: 'Beoordelscherm' },
 ];
 
 globalThis.MODULES = [

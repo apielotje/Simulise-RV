@@ -53,13 +53,17 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Toast `#ext-leerlijnen-toast` onderin met "x van y" en een balkje zolang er gevraagd wordt (ook bij verversen).
 - `modules/deadline.js`: rijen per sectie (tussen `td.divider-title`/tussenrijen) op deadline uit "Deadline: dd-mm-jjjj uu:mm"
   in de eerste cel; zonder deadline ("Deadline aanpassen") onderaan. Oude plek in `data-ext-plek`, uit = terugzetten.
-- `modules/rapport.js`: knop "Rapport" in het hoekvak (`thead th:first-child`) van de opdrachtentabel; opent een venster
-  (window.open + document.write, eigen CSS) met per student (kolom, naam uit de kop) een A4-pagina: simpele kop en één
-  tabel met links de leerlijnen en als kolommen de opdrachten waar bij iemand leerlijnen bekend zijn (kop kort: "M1 Finish",
-  volledige naam als title). Cel = niveau in kleur; nog niet afgerond = één cel over de kolom met de status. Zelfde rijen en
-  kolommen voor iedereen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met
-  `data-ext-gefilterd` tellen niet mee. Keuzelijst één student/alle + Printen (pdf per student); gebruiker wil het simpel
-  (geen balken, ringen of samenvattingen). Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
+- `modules/rapport.js`: knop "Rapport" in het hoekvak (`thead th:first-child`) van de opdrachtentabel opent een keuzemenu
+  (`#ext-rapport-menu`) met: Rapport per student (bestaand), Klasoverzicht, Statusoverzicht en Leerlijnenoverzicht. Elk
+  opent een venster (window.open + document.write, eigen CSS). Rapport per student: per student (kolom, naam uit de kop) een
+  A4-pagina: simpele kop en één tabel met links de leerlijnen en als kolommen de opdrachten waar bij iemand leerlijnen bekend
+  zijn (kop kort: "M1 Finish", volledige naam als title). Cel = niveau in kleur; nog niet afgerond = één cel over de kolom
+  met de status. Zelfde rijen en kolommen voor iedereen. Keuzelijst één student/alle + Printen (pdf per student); gebruiker
+  wil het simpel (geen balken, ringen of samenvattingen). Klasoverzicht: één overzichtslijst van de hele klas per student
+  met aantallen per status en leerlijnen. Statusoverzicht: opdrachten x studenten met status per cel. Leerlijnenoverzicht:
+  studenten x leerlijnen met het hoogste niveau over alle afgeronde opdrachten. De drie klasoverzichten zijn liggend A4 om te
+  printen. Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met `data-ext-gefilterd` tellen niet
+  mee. Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
 - `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
   linkt altijd naar /view, en op /view zet Simulise geen blok Beoordelen, dus geen web; de studentenlijst linkt wel naar /review).
   Oude href in `data-ext-view`, uit = terug. Op /review van een afgeronde opdracht is er geen statusbalk, dus teruggeven doet niets.
@@ -131,7 +135,7 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   Scrollpositie van #scrollable-page-wrapper gaat via sessionStorage `extScroll` mee over het herladen (wens gebruiker). Uit = originele formatter, listeners, marge en hoogte terug.
 - `modules/`: hulpknop, instellingen (knop Extensie in eigen `ul.ext-menu` onder `aside#nav .nav-main`;
   niet in MODULES, dus altijd aan)
-- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen (`GROEPEN` in modules.js: Algemene interface, Startscherm, Opdrachtenpagina, Beoordelscherm; geen subgroepen). Standaard alles ingeklapt; open/dicht in chrome.storage.local `paneelOpen`; per groep een teller met aangevinkte modules, een schakelaar (ext-alle) om alles in die groep aan of uit te zetten (deels = half) en een knop (ext-open) die de bijbehorende Simulise-pagina opent (Opdrachtenpagina via de eerste klas uit `klassenCache`, anders /groups; Beoordelscherm via /assignments/assigned). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
+- `paneel.html/.js`: zijpaneel (ook options_page), schakelaars in inklapbare groepen (`GROEPEN` in modules.js: Algemene interface, Startscherm, Opdrachtenpagina, Beoordelscherm; geen subgroepen). Standaard alles ingeklapt; open/dicht in chrome.storage.local `paneelOpen`; per groep een teller met aangevinkte modules, een schakelaar (ext-alle) om alles in die groep aan of uit te zetten (deels = half). Knop Extensie is een schakelaar: paneel.js houdt als zijpaneel een
   port `zijpaneel` met zijn windowId open, background.js (`openPanelen`) stuurt bij een klik `sluit` (window.close())
   of opent het paneel (sidePanel.open, zonder await vanwege de klik). Kleuren volgen licht/donker (Canvas, prefers-color-scheme);
   de themakleur van Chrome is niet uit te lezen.

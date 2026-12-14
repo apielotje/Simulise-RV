@@ -709,11 +709,14 @@ const GROEPEN = [
 
   const zichtbaar = (id) => op.evaluate((id) => getComputedStyle(document.getElementById(id)).display !== 'none', id);
 
-  // ---------- Rapport per student ----------
+  // ---------- Rapport en klasoverzichten ----------
   const knopR = op.locator('table.table-group-assignments-overview thead th:first-child .ext-rapport-knop');
   await knopR.waitFor({ timeout: 5000 }).catch(() => {});
   check(await knopR.count() === 1, 'rapport: knop in het hoekvak van de tabel');
-  const [rapport] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), knopR.click()]);
+  await knopR.click();
+  check(await op.evaluate(() => [...document.querySelectorAll('#ext-rapport-menu button')].map((b) => b.dataset.soort).join()) === 'rapport,overzicht,status,leerlijnen',
+    'rapport: keuzemenu met rapport per student en drie klasoverzichten');
+  const [rapport] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator('#ext-rapport-menu [data-soort="rapport"]').click()]);
   await rapport.waitForSelector('#balk select', { timeout: 15000 }).catch(() => {});
   const rp = await rapport.evaluate(() => ({
     paginas: document.querySelectorAll('.pagina').length,
@@ -730,6 +733,44 @@ const GROEPEN = [
   check(await rapport.evaluate(() => [...document.querySelectorAll('.pagina')].map((p) => p.hidden).join()) === 'true,false', 'rapport: één student kiezen verbergt de rest');
   if (process.env.RAPPORT_SHOT) await rapport.screenshot({ path: process.env.RAPPORT_SHOT, fullPage: true });
   await rapport.close();
+
+  const openOverzicht = async (soort) => {
+    await knopR.click();
+    const [page] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), op.locator(`#ext-rapport-menu [data-soort="${soort}"]`).click()]);
+    await page.waitForSelector('.klastabel', { timeout: 15000 }).catch(() => {});
+    return page;
+  };
+  const overzicht = await openOverzicht('overzicht');
+  const kl = await overzicht.evaluate(() => ({
+    rij: document.querySelector('.klastabel').rows[1] && [...[...document.querySelectorAll('.klastabel tr')][1].cells].map((c) => c.textContent),
+    rijen: document.querySelectorAll('.klastabel tr').length,
+    landschap: document.body.classList.contains('landschap'),
+  }));
+  check(kl.rij?.[0] === 'Student Een' && kl.rij?.[1] === '2' && kl.rij?.[5] === '2' && kl.rij?.[6] === '4 van 5 (80%)' && kl.rijen === 4,
+    `klassoverzicht: overzichtslijst per student met statusaantallen en leerlijnen (${JSON.stringify(kl)})`);
+  await overzicht.close();
+
+  const status = await openOverzicht('status');
+  const st = await status.evaluate(() => ({
+    koppen: [...document.querySelectorAll('.klastabel tr:first-child th')].slice(1).map((x) => x.textContent).join('|'),
+    af: document.querySelectorAll('.statuscel[data-status="FINISHED"]').length,
+    open: document.querySelectorAll('.statuscel[data-status="HANDED_IN"]').length,
+    ns: document.querySelectorAll('.statuscel[data-status="NOT_STARTED"]').length,
+    secties: document.querySelectorAll('.klastabel tr.sectie').length,
+  }));
+  check(st.koppen === 'Student Een|Student Twee' && st.af === 3 && st.open === 1 && st.ns === 4 && st.secties === 2,
+    `statusoverzicht: opdrachten naast studenten met status per cel (${JSON.stringify(st)})`);
+  await status.close();
+
+  const llov = await openOverzicht('leerlijnen');
+  const lv = await llov.evaluate(() => ({
+    koppen: [...document.querySelectorAll('.klastabel tr:first-child th')].slice(1).map((x) => x.textContent).join('|'),
+    een: [...[...document.querySelectorAll('.klastabel tr')][1].cells].slice(1).map((x) => x.textContent).join('|'),
+    twee: [...[...document.querySelectorAll('.klastabel tr')][2].cells].slice(1).map((x) => x.textContent).join('|'),
+  }));
+  check(lv.koppen === '1. Onderzoeken|2. Conceptualiseren|3. Ontwerpen' && lv.een === 'Boven verwachting|Op koers|Nog niet aangetoond' && lv.twee === 'Op koers|Nog niet aangetoond|Nog niet aangetoond',
+    `leerlijnenoverzicht: per student het hoogste niveau per leerlijn (${JSON.stringify(lv)})`);
+  await llov.close();
 
   // ---------- Eigen filterbalk ----------
   const fb = op.locator('#ext-filterbalk');
