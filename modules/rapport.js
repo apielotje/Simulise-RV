@@ -1,15 +1,19 @@
-/* Rapport en leerlijnenoverzicht, op de opdrachtenpagina van een groep (table.table-group-assignments-overview).
- * Knop "Rapport" in het lege hoekvak linksboven van de tabel opent een keuzemenu:
- *   - Rapport per student: per student een pagina (pagina-einde bij printen) met naam, klas, datum, telling per status
- *     en per sectie de opdrachten met deadline, status en bij afgeronde beoordelingen het niveau per leerlijn. Bovenin
- *     (niet geprint) een keuze "Alle studenten" of één student en een knop Printen, zodat je per student een pdf kunt
- *     bewaren voor student en ouders.
- *   - Leerlijnenoverzicht: per student en leerlijn het meest recente oordeel over alle afgeronde opdrachten, als kleur
- *     met de stap erin; de legenda onderaan legt de kleuren uit.
+/* Rapport, leerlijnenoverzicht en inlevergedrag, op de opdrachtenpagina van een groep
+ * (table.table-group-assignments-overview). In het lege hoekvak linksboven van de tabel staan twee knoppen:
+ *   - Rapport (keuzemenu):
+ *       - Rapport per student: per student een pagina (pagina-einde bij printen) met naam, klas, datum, telling per
+ *         status en per sectie de opdrachten met deadline, status en bij afgeronde beoordelingen het niveau per
+ *         leerlijn. Bovenin (niet geprint) een keuze "Alle studenten" of één student en een knop Printen.
+ *       - Leerlijnenoverzicht: per student en leerlijn het meest recente oordeel over alle afgeronde opdrachten, als
+ *         kleur met de stap erin; de legenda onderaan legt de kleuren uit.
+ *   - Data (nieuw tabblad): dashboard van het inlevergedrag per opdracht en per student (op tijd, te laat, niet
+ *     ingeleverd, nog open) met een histogram van het moment van inleveren ten opzichte van de deadline, een lijst
+ *     van te late inleveringen en een knop voor csv-export.
  *
  * Alleen wat nu in de tabel staat (rijen die de eigen filterbalk verbergt tellen niet mee; ingeklapte secties wel).
  * Leerlijnen: uit leerlijnenCache als die er is, anders dezelfde vraag als modules/leerlijnen.js (alleen lezen).
- * Namen van studenten komen alleen in het printvenster, nergens in opslag.
+ * Inlevermomenten: dezelfde vraag als de deadline in modules/leerlijnen.js (endDate, deliveredAt), alleen lezen.
+ * Namen van studenten komen alleen in de rapport- en dashboardtab, nergens in opslag.
  */
 Ext.register({
   id: 'rapport',
@@ -18,9 +22,18 @@ Ext.register({
       attempts { id number }
       aspects { id aspect { id name } }
       aspectReviewHistory { id phase score attempt createdAt scoreName aspect { id name skill { id weights { level title } } } } } }`,
+  DEADLINE_VRAAG: `query extDeadline($user: String!, $assignmentAssigned: ID!) {
+    assignmentAssigned: assignmentAssignedForUser(user: $user, id: $assignmentAssigned) { id endDate deliveredAt } }`,
   STATUS: {
     FINISHED: 'Afgerond', HANDED_IN: 'Te beoordelen', DEADLINE_PAST: 'Deadline verstreken',
     NOT_STARTED: 'Niet begonnen', IN_PROGRESS: 'Mee bezig',
+  },
+  SOORTEN: {
+    opTijd: { label: 'Op tijd', kleur: '#2e9e6b' },
+    teLaat: { label: 'Te laat', kleur: '#e8891c' },
+    nietIngeleverd: { label: 'Niet ingeleverd', kleur: '#d0463b' },
+    loopt: { label: 'Nog open', kleur: '#7c8da6' },
+    onbekend: { label: 'Tijd onbekend', kleur: '#b9c0cc' },
   },
 
   init(Ext) {
@@ -43,25 +56,38 @@ Ext.register({
     document.removeEventListener('mousedown', this._buiten, true);
     document.removeEventListener('keydown', this._toets);
     this.sluitMenu();
-    document.querySelectorAll('.ext-rapport-knop').forEach((k) => k.remove());
+    document.querySelectorAll('.ext-rapport-knop, .ext-data-knop').forEach((k) => k.remove());
   },
 
   zet() {
     if (this._menu && !this._menu._knop?.isConnected) this.sluitMenu();
     const hoek = document.querySelector('table.table-group-assignments-overview thead tr th:first-child');
-    if (!hoek || hoek.querySelector('.ext-rapport-knop')) return;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'ext-rapport-knop';
-    b.title = 'Rapport en klasoverzichten';
-    b.setAttribute('aria-label', 'Rapport en klasoverzichten');
-    b.setAttribute('aria-haspopup', 'menu');
-    b.setAttribute('aria-expanded', 'false');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-      + '<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/>'
-      + '<rect x="7" y="14" width="10" height="7" rx="1"/><path d="M17.5 12h.01"/></svg>';
-    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this.menu(b); });
-    hoek.append(b);
+    if (!hoek) return;
+    if (!hoek.querySelector('.ext-rapport-knop')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ext-rapport-knop';
+      b.title = 'Rapport en klasoverzichten';
+      b.setAttribute('aria-label', 'Rapport en klasoverzichten');
+      b.setAttribute('aria-haspopup', 'menu');
+      b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/>'
+        + '<rect x="7" y="14" width="10" height="7" rx="1"/><path d="M17.5 12h.01"/></svg>';
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this.menu(b); });
+      hoek.append(b);
+    }
+    if (!hoek.querySelector('.ext-data-knop')) {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'ext-data-knop';
+      d.title = 'Inlevergedrag analyseren en exporteren';
+      d.setAttribute('aria-label', 'Inlevergedrag analyseren en exporteren');
+      d.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16V5"/><path d="M20 16v-7"/></svg>';
+      d.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); this.sluitMenu(); this.maakData(); });
+      hoek.append(d);
+    }
   },
 
   sluitMenu() {
@@ -124,7 +150,7 @@ Ext.register({
       const eerste = cellen[0];
       const naam = this.tekst(eerste.querySelector('a.divider-plan, a')) || this.tekst(eerste);
       if (!naam || cellen.length < 2) continue;
-      const dl = (eerste.textContent.match(/Deadline:\s*(\d{2}-\d{2}-\d{4}(?:\s+\d{2}:\d{2})?)/) || [])[1] || '';
+      const dl = (eerste.textContent.match(/Deadline:\s*(\d{1,2}-\d{1,2}-\d{4}(?:\s+\d{1,2}:\d{2})?)/) || [])[1] || '';
       if (!sectie) { sectie = { naam: 'Opdrachten', rijen: [] }; secties.push(sectie); }
       const rij = { naam, deadline: dl, cellen: cellen.slice(1).map((td) => {
         const a = td.querySelector('a[href]');
@@ -183,6 +209,279 @@ Ext.register({
     };
     await Promise.all([werker(), werker(), werker(), werker()]);
     return uit;
+  },
+
+  datumUitTekst(tekst) {
+    const m = String(tekst || '').match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+    if (!m) return null;
+    const d = new Date(+m[3], +m[2] - 1, +m[1], m[4] != null ? +m[4] : 23, m[5] != null ? +m[5] : 59, m[4] != null ? 0 : 59);
+    return isNaN(d) ? null : d;
+  },
+
+  datumTekst(d) {
+    if (!d || isNaN(d)) return '';
+    const twee = (n) => String(n).padStart(2, '0');
+    return `${twee(d.getDate())}-${twee(d.getMonth() + 1)}-${d.getFullYear()} ${twee(d.getHours())}:${twee(d.getMinutes())}`;
+  },
+
+  async haalDeadlines(Ext, data, voortgang) {
+    const uniek = [];
+    const gezien = new Set();
+    for (const s of data.secties) for (const r of s.rijen) for (const c of r.cellen) {
+      if (!c.id || !c.user) continue;
+      const k = `${c.user}|${c.id}`;
+      if (gezien.has(k)) continue;
+      gezien.add(k);
+      uniek.push({ ...c, k });
+    }
+    const totaal = uniek.length;
+    let klaar = 0;
+    voortgang(klaar, totaal);
+    const uit = new Map();
+    const werker = async () => {
+      while (uniek.length && this.aan) {
+        const c = uniek.shift();
+        const r = await Ext.gql('extDeadline', this.DEADLINE_VRAAG, { user: c.user, assignmentAssigned: c.id }).catch(() => null);
+        const d = r?.data?.assignmentAssigned;
+        uit.set(c.k, d ? { endDate: d.endDate || null, deliveredAt: d.deliveredAt || null } : null);
+        voortgang(++klaar, totaal);
+      }
+    };
+    await Promise.all([werker(), werker(), werker(), werker()]);
+    return uit;
+  },
+
+  telSoorten(lijst) {
+    const t = { opTijd: 0, teLaat: 0, nietIngeleverd: 0, loopt: 0, onbekend: 0, totaal: lijst.length };
+    for (const x of lijst) if (t[x.soort] != null) t[x.soort]++;
+    t.ingeleverd = t.opTijd + t.teLaat + t.onbekend;
+    t.opTijdPct = t.ingeleverd ? Math.round((t.opTijd / t.ingeleverd) * 100) : 0;
+    t.teLaatPct = t.ingeleverd ? Math.round((t.teLaat / t.ingeleverd) * 100) : 0;
+    return t;
+  },
+
+  analyseer(data, deadlines) {
+    const nu = Date.now();
+    const cellen = [];
+    const rijen = [];
+    for (const sectie of data.secties) {
+      for (const rij of sectie.rijen) {
+        const rijDatum = this.datumUitTekst(rij.deadline);
+        const perStudent = data.studenten.map((st, i) => {
+          const c = rij.cellen[i] || { status: '', user: null, id: null };
+          const d = c.id && c.user ? deadlines.get(`${c.user}|${c.id}`) : null;
+          const eind = d?.endDate ? new Date(d.endDate) : rijDatum;
+          const eindGeldig = eind && !isNaN(eind) ? eind : null;
+          const ing = d?.deliveredAt ? new Date(d.deliveredAt) : null;
+          const ingGeldig = ing && !isNaN(ing) ? ing : null;
+          const ingeleverd = !!ingGeldig || c.status === 'FINISHED' || c.status === 'HANDED_IN';
+          let soort;
+          if (ingeleverd) soort = ingGeldig && eindGeldig ? (ingGeldig.getTime() > eindGeldig.getTime() ? 'teLaat' : 'opTijd') : 'onbekend';
+          else soort = c.status === 'DEADLINE_PAST' || (eindGeldig && eindGeldig.getTime() < nu) ? 'nietIngeleverd' : 'loopt';
+          const dagen = ingGeldig && eindGeldig ? (ingGeldig.getTime() - eindGeldig.getTime()) / 86400000 : null;
+          const detail = {
+            klas: data.klas, student: st.naam, studentIndex: i, sectie: sectie.naam, opdracht: rij.naam,
+            deadline: eindGeldig, deadlineTekst: d?.endDate && eindGeldig ? this.datumTekst(eindGeldig) : rij.deadline,
+            statusTekst: this.STATUS[c.status] || c.status || 'Niet begonnen',
+            ingeleverd: ingGeldig, ingeleverdTekst: this.datumTekst(ingGeldig),
+            soort, dagen,
+          };
+          cellen.push(detail);
+          return detail;
+        });
+        const deadlineTekst = perStudent.find((x) => x.deadlineTekst)?.deadlineTekst || '';
+        rijen.push({ sectie: sectie.naam, naam: rij.naam, deadlineTekst, cellen: perStudent, tel: this.telSoorten(perStudent) });
+      }
+    }
+    const perStudent = data.studenten.map((st, i) => {
+      const lijst = cellen.filter((c) => c.studentIndex === i);
+      return { naam: st.naam, cellen: lijst, tel: this.telSoorten(lijst) };
+    });
+    const totaal = this.telSoorten(cellen);
+    const bins = [
+      { naam: '≥ 7 dagen vroeg', kleur: '#1e8a50', test: (d) => d <= -7, aantal: 0 },
+      { naam: '3–6 dagen vroeg', kleur: '#46b07a', test: (d) => d > -7 && d <= -3, aantal: 0 },
+      { naam: '1–2 dagen vroeg', kleur: '#8fd3ae', test: (d) => d > -3 && d <= -1, aantal: 0 },
+      { naam: 'laatste 24 uur', kleur: '#c9ecd8', test: (d) => d > -1 && d <= 0, aantal: 0 },
+      { naam: '0–24 uur te laat', kleur: '#f3c58e', test: (d) => d > 0 && d <= 1, aantal: 0 },
+      { naam: '1–3 dagen te laat', kleur: '#e8891c', test: (d) => d > 1 && d <= 3, aantal: 0 },
+      { naam: '> 3 dagen te laat', kleur: '#d0463b', test: (d) => d > 3, aantal: 0 },
+    ];
+    for (const c of cellen) {
+      if (c.dagen == null) continue;
+      const b = bins.find((x) => x.test(c.dagen));
+      if (b) b.aantal++;
+    }
+    const teLaat = cellen.filter((c) => c.soort === 'teLaat').sort((a, b) => b.dagen - a.dagen);
+    return { cellen, rijen, perStudent, totaal, bins, teLaat };
+  },
+
+  async maakData() {
+    const w = window.open('', '_blank');
+    if (!w) { alert('Het venster voor het dashboard werd geblokkeerd. Sta pop-ups toe voor Simulise.'); return; }
+    const doc = w.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Inlevergedrag</title><style>${this.CSS}</style></head>
+      <body class="dashboard"><div class="balk" id="balk"><strong>Inlevergedrag</strong><span class="meta" id="laden">Gegevens ophalen…</span></div><main id="inhoud"></main></body></html>`);
+    doc.close();
+    const data = this.lees();
+    doc.title = `Inlevergedrag ${data.klas}`.trim();
+    const laden = doc.getElementById('laden');
+    const deadlines = await this.haalDeadlines(Ext, data, (k, n) => {
+      laden.textContent = n ? `Inlevermomenten ophalen: ${k} van ${n}` : `${data.studenten.length} studenten`;
+    });
+    if (!this.aan) return;
+    this.vulDashboard(doc, data, this.analyseer(data, deadlines));
+  },
+
+  maakLegenda(doc, e) {
+    const leg = e('div', 'legenda');
+    for (const [soort, info] of Object.entries(this.SOORTEN)) {
+      const item = e('span', 'legenda-item');
+      const sw = e('i', 'sw');
+      sw.style.background = info.kleur;
+      item.append(sw, doc.createTextNode(info.label));
+      leg.append(item);
+    }
+    return leg;
+  },
+
+  maakBalken(doc, e, titel, uitleg, items) {
+    const paneel = e('section', 'dash-paneel');
+    const kop = e('div', 'paneel-kop');
+    kop.append(e('h2', null, titel), e('p', 'paneel-sub', uitleg));
+    paneel.append(kop, this.maakLegenda(doc, e));
+    const lijst = e('div', 'balken');
+    for (const it of items) {
+      const rijEl = e('div', 'balk-rij');
+      const naamEl = e('div', 'balk-naam');
+      const naamB = e('div', null, it.naam);
+      naamB.title = it.naam;
+      naamEl.append(naamB);
+      if (it.sub) { const sub = e('div', 'balk-sub', it.sub); sub.title = it.sub; naamEl.append(sub); }
+      const spoor = e('div', 'balk-spoor');
+      const stapel = e('div', 'stapel');
+      const delen = [];
+      for (const [soort, info] of Object.entries(this.SOORTEN)) {
+        const n = it.tel[soort] || 0;
+        if (!n) continue;
+        delen.push(`${info.label}: ${n}`);
+        const seg = e('span', `seg ${soort}`);
+        seg.style.width = `${(n / Math.max(1, it.tel.totaal)) * 100}%`;
+        seg.style.background = info.kleur;
+        seg.title = `${info.label}: ${n}`;
+        stapel.append(seg);
+      }
+      stapel.setAttribute('role', 'img');
+      stapel.setAttribute('aria-label', `${it.naam}: ${delen.join(', ') || 'geen gegevens'}`);
+      spoor.append(stapel);
+      const getal = e('div', 'balk-getal');
+      getal.append(e('b', null, `${it.tel.ingeleverd}/${it.tel.totaal}`), e('small', null, 'ingeleverd'));
+      rijEl.append(naamEl, spoor, getal);
+      lijst.append(rijEl);
+    }
+    if (!items.length) lijst.append(e('p', 'leeg', 'Nog geen opdrachten in de tabel.'));
+    paneel.append(lijst);
+    return paneel;
+  },
+
+  vulDashboard(doc, data, a) {
+    const e = (tag, cls, txt) => { const x = doc.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+    const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+    const balk = doc.getElementById('balk');
+    balk.textContent = '';
+    const meta = e('span', 'meta', [data.klas, `${data.studenten.length} studenten`, `${a.rijen.length} opdrachten`, datum].filter(Boolean).join(' · '));
+    const knop = e('button', null, 'Export csv');
+    knop.addEventListener('click', () => this.exportCsv(doc, data, a));
+    balk.append(e('strong', null, 'Inlevergedrag'), meta, knop);
+    const wrap = doc.getElementById('inhoud');
+    wrap.className = 'dash';
+
+    const kaarten = e('div', 'kaarten');
+    const kaart = (label, waarde, sub, cls) => {
+      const k = e('div', `dash-kaart${cls ? ' ' + cls : ''}`);
+      k.append(e('div', 'label', label), e('div', 'waarde', String(waarde)), e('div', 'sub', sub));
+      kaarten.append(k);
+    };
+    kaart('Studenten', data.studenten.length, 'in deze klas');
+    kaart('Opdrachten', a.rijen.length, 'in de tabel');
+    kaart('Ingeleverd', a.totaal.ingeleverd, `${a.totaal.ingeleverd} van ${a.totaal.totaal} cellen`);
+    kaart('Op tijd', a.totaal.opTijd, `${a.totaal.opTijdPct}% van ingeleverd`, 'opTijd');
+    kaart('Te laat', a.totaal.teLaat, `${a.totaal.teLaatPct}% van ingeleverd`, 'teLaat');
+    kaart('Niet ingeleverd', a.totaal.nietIngeleverd, 'deadline verstreken', 'nietIngeleverd');
+    kaart('Nog open', a.totaal.loopt, 'deadline nog niet verstreken', 'loopt');
+    if (a.totaal.onbekend) kaart('Tijd onbekend', a.totaal.onbekend, 'ingeleverd zonder deadline', 'onbekend');
+    wrap.append(kaarten);
+
+    wrap.append(this.maakBalken(doc, e, 'Per opdracht', 'Inlevergedrag van alle studenten bij elkaar', a.rijen.map((r) => ({
+      naam: r.naam, sub: [r.sectie, r.deadlineTekst ? `Deadline ${r.deadlineTekst}` : 'Geen deadline'].filter(Boolean).join(' · '), tel: r.tel,
+    }))));
+    wrap.append(this.maakBalken(doc, e, 'Per student', 'Inlevergedrag over alle opdrachten', a.perStudent.map((s) => ({
+      naam: s.naam, sub: `${s.tel.ingeleverd} van ${s.tel.totaal} ingeleverd`, tel: s.tel,
+    }))));
+
+    const twee = e('div', 'dash-twee');
+    const hist = e('section', 'dash-paneel');
+    hist.append(e('h2', null, 'Moment van inleveren'), e('p', 'paneel-sub', 'Ten opzichte van de deadline'));
+    const grafiek = e('div', 'histogram');
+    const max = Math.max(1, ...a.bins.map((b) => b.aantal));
+    for (const b of a.bins) {
+      const kol = e('div', 'hist-kol');
+      const wrapStaaf = e('div', 'hist-staaf-wrap');
+      const staaf = e('div', 'hist-staaf');
+      staaf.style.height = b.aantal ? `${Math.max(4, Math.round((b.aantal / max) * 130))}px` : '0px';
+      staaf.style.background = b.kleur;
+      staaf.title = `${b.naam}: ${b.aantal}`;
+      staaf.append(e('span', 'hist-waarde', String(b.aantal)));
+      wrapStaaf.append(staaf);
+      kol.append(wrapStaaf, e('div', 'hist-naam', b.naam));
+      grafiek.append(kol);
+    }
+    hist.append(grafiek);
+
+    const laat = e('section', 'dash-paneel');
+    laat.append(e('h2', null, 'Te laat ingeleverd'), e('p', 'paneel-sub', a.teLaat.length ? `${a.teLaat.length} ${a.teLaat.length === 1 ? 'inlevering' : 'inleveringen'} na de deadline` : 'Niemand heeft te laat ingeleverd'));
+    if (a.teLaat.length) {
+      const ul = e('ul', 'laat-lijst');
+      for (const c of a.teLaat) {
+        const li = e('li');
+        const dagen = c.dagen != null ? `${Math.abs(c.dagen).toLocaleString('nl-NL', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} dagen te laat` : 'Te laat';
+        li.append(e('span', 'wie', c.student), e('span', 'dagen', dagen),
+          e('span', 'opdracht', c.opdracht),
+          e('span', 'data', [c.deadlineTekst ? `Deadline ${c.deadlineTekst}` : '', c.ingeleverdTekst ? `ingeleverd ${c.ingeleverdTekst}` : ''].filter(Boolean).join(' · ')));
+        ul.append(li);
+      }
+      laat.append(ul);
+    } else laat.append(e('p', 'leeg', 'Geen te late inleveringen.'));
+    twee.append(hist, laat);
+    wrap.append(twee);
+  },
+
+  exportCsv(doc, data, a) {
+    const veld = (v) => {
+      const s = String(v ?? '');
+      return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const regels = [['Klas', 'Student', 'Sectie', 'Opdracht', 'Deadline', 'Status', 'Ingeleverd', 'Te laat', 'Dagen t.o.v. deadline', 'Categorie']];
+    for (const c of a.cellen) {
+      const teLaat = c.soort === 'teLaat' ? 'ja' : c.soort === 'opTijd' ? 'nee' : '';
+      regels.push([
+        data.klas, c.student, c.sectie, c.opdracht, c.deadlineTekst || '', c.statusTekst, c.ingeleverdTekst || '',
+        teLaat, c.dagen != null ? c.dagen.toFixed(1).replace('.', ',') : '', (this.SOORTEN[c.soort]?.label || ''),
+      ]);
+    }
+    const csv = regels.map((r) => r.map(veld).join(';')).join('\r\n');
+    const naam = `inlevergedrag-${(data.klas || 'klas').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = doc.createElement('a');
+    link.href = url;
+    link.download = naam;
+    link.style.display = 'none';
+    doc.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   async maak(soort = 'rapport') {
@@ -405,6 +704,55 @@ Ext.register({
     .legenda strong { font-weight: 600; }
     .legenda-item { display: inline-flex; align-items: center; gap: 5px; }
     .legenda .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .12); }
+    body.dashboard { background: #f4f6f8; }
+    body.dashboard .balk { gap: 14px; }
+    body.dashboard .balk .meta { color: rgba(255, 255, 255, .72); font-size: 12px; }
+    body.dashboard .balk > button { margin-left: auto; }
+    .dash { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+    .kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .dash-kaart { background: #fff; border: 1px solid #e1e5eb; border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+    .dash-kaart .label { color: #6b7280; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .dash-kaart .waarde { font-size: 26px; font-weight: 700; margin: 4px 0 2px; color: #2e3341; line-height: 1.1; }
+    .dash-kaart .sub { color: #6b7280; font-size: 11px; }
+    .dash-kaart.opTijd .waarde { color: #1e8a50; } .dash-kaart.teLaat .waarde { color: #c26a10; }
+    .dash-kaart.nietIngeleverd .waarde { color: #d0463b; } .dash-kaart.loopt .waarde { color: #5b6b84; }
+    .dash-kaart.onbekend .waarde { color: #7c8698; }
+    .dash-paneel { background: #fff; border: 1px solid #e1e5eb; border-radius: 10px; padding: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); margin-bottom: 16px; }
+    .dash-paneel h2 { font-size: 15px; margin: 0 0 2px; color: #2e3341; }
+    .dash-paneel .paneel-sub { margin: 0 0 12px; color: #6b7280; font-size: 12px; }
+    .dash .legenda { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 12px; font-size: 11px; color: #4b5563; }
+    .dash .legenda-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dash .legenda .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+    .balken { display: flex; flex-direction: column; gap: 10px; }
+    .balk-rij { display: grid; grid-template-columns: minmax(150px, 280px) minmax(0, 1fr) 78px; gap: 10px; align-items: center; }
+    .balk-naam { min-width: 0; }
+    .balk-naam > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .balk-naam > div:first-child { font-size: 12px; font-weight: 600; color: #2e3341; }
+    .balk-sub { color: #6b7280; font-size: 11px; }
+    .balk-spoor { background: #eef1f4; border-radius: 4px; overflow: hidden; height: 22px; }
+    .stapel { display: flex; height: 100%; width: 100%; overflow: hidden; border-radius: 4px; }
+    .stapel .seg { height: 100%; min-width: 0; }
+    .balk-getal { text-align: right; font-size: 11px; color: #6b7280; white-space: nowrap; }
+    .balk-getal b { display: block; font-size: 13px; color: #2e3341; }
+    .dash-twee { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+    .histogram { display: flex; align-items: flex-end; gap: 8px; padding: 6px 2px 0; }
+    .hist-kol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+    .hist-staaf-wrap { width: 100%; height: 160px; display: flex; align-items: flex-end; justify-content: center; }
+    .hist-staaf { position: relative; width: min(48px, 78%); border-radius: 4px 4px 0 0; transition: height .2s; }
+    .hist-waarde { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 3px; font-size: 11px; font-weight: 600; color: #2e3341; }
+    .hist-naam { min-height: 30px; padding-top: 6px; font-size: 10px; line-height: 1.15; text-align: center; color: #4b5563; }
+    .laat-lijst { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+    .laat-lijst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid #eef1f4; font-size: 12px; }
+    .laat-lijst li:first-child { border-top: 0; }
+    .laat-lijst .wie { font-weight: 600; color: #2e3341; }
+    .laat-lijst .dagen { color: #d0463b; font-weight: 600; white-space: nowrap; }
+    .laat-lijst .opdracht { grid-column: 1 / -1; color: #4b5563; font-size: 11px; }
+    .laat-lijst .data { grid-column: 1 / -1; color: #6b7280; font-size: 11px; }
+    .dash .leeg { color: #777; }
+    @media (max-width: 860px) {
+      .balk-rij { grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 64px; }
+      .dash-twee { grid-template-columns: 1fr; }
+    }
     @page land { size: A4 landscape; margin: 14mm; }
     @media print {
       body { background: #fff; }

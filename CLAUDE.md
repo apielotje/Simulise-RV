@@ -71,6 +71,14 @@ de kennis over de pagina's en GraphQL-vragen van Simulise in de CLAUDE.md van di
   meest recente oordeel (niet het hoogste) en de stap (fase) van dat oordeel erin; legenda onderaan legt de kleuren uit.
   Leerlijnen uit leerlijnenCache, anders dezelfde vraag als leerlijnen.js. Rijen met `data-ext-gefilterd` tellen niet mee.
   Namen alleen in dat venster, niet bewaard. Op de echte RV1A-pagina: 26 kolommen, sectienaam = tekst zonder `small`.
+  Daarnaast in hetzelfde hoekvak een data-knop (`.ext-data-knop`, grafiek-icoon) die direct een dashboard in een nieuw tabblad
+  opent (window.open + document.write, eigen CSS): kaarten (studenten, opdrachten, ingeleverd, op tijd, te laat, niet
+  ingeleverd, nog open), gestapelde balken per opdracht en per student (op tijd, te laat, niet ingeleverd, nog open, tijd
+  onbekend), histogram van het inlevermoment t.o.v. de deadline en een lijst van te late inleveringen. Inlevermomenten via
+  dezelfde vraag als de deadline in leerlijnen.js (`endDate`, `deliveredAt` per cel met link, 4 tegelijk, alleen in geheugen);
+  zonder deadline uit de GraphQL-vraag valt hij terug op "Deadline: ..." in de tabel. Knop "Export csv" downloadt alle cellen
+  met `;`-scheiding en BOM (Klas;Student;Sectie;Opdracht;Deadline;Status;Ingeleverd;Te laat;Dagen t.o.v. deadline;Categorie).
+  Namen alleen in dat venster en de csv, niet bewaard. Module heet in het zijpaneel "Rapport en data".
 - `modules/reviewlinks.js`: op de opdrachtenpagina links in cellen FINISHED/HANDED_IN van /view naar /review (gemeten: FINISHED
   linkt altijd naar /view, en op /view zet Simulise geen blok Beoordelen, dus geen web; de studentenlijst linkt wel naar /review).
   Oude href in `data-ext-view`, uit = terug. Op /review van een afgeronde opdracht is er geen statusbalk, dus teruggeven doet niets.

@@ -3,6 +3,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const crypto = require('crypto');
+const fs = require('fs');
 
 const ext = path.resolve(__dirname, '..');
 
@@ -175,7 +176,8 @@ const GROEPEN = [
     vragen.push({ naam: j.operationName, csrf: r.request().headers()['x-csrf-token'], var: j.variables });
     const data = j.operationName === 'extWachtteller' ? { assignedAssignments: { paginatorInfo: { total: 7 } } }
       : j.operationName === 'extLeerlijnen' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, ...LEERLIJNEN[j.variables.assignmentAssigned] } }
-      : j.operationName === 'extDeadline' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, endDate: '2026-10-05T15:45:00+02:00', deliveredAt: '2026-10-02T15:00:00+02:00' } }
+      : j.operationName === 'extDeadline' ? { assignmentAssigned: { id: j.variables.assignmentAssigned, endDate: '2026-10-05T15:45:00+02:00',
+        deliveredAt: j.variables.assignmentAssigned === 'a4' ? '2026-10-07T09:30:00+02:00' : '2026-10-02T15:00:00+02:00' } }
       : j.operationName === 'getUserAspectReviews' ? { user: { id: j.variables.userId, reviews: { data: j.variables.filters.includes('aspect:ll-ond') && j.variables.filters.includes('phase:1')
         ? [{ id: 'r9', phase: 1, score: 1, title: 'Beoordeling 07-10-2026: Op koers', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'x', attempt: 1, assignedAssignment: { id: 'a3' } }] },
            { id: 'r8', phase: 1, score: 2, title: 'Andere opdracht', aspect: { id: 'll-ond' }, attempt: 1, isResit: false, canBeChanged: true, canBeWithdrawn: true, reviewedAssignments: [{ id: 'y', attempt: 1, assignedAssignment: { id: 'a1' } }] }] : [] } } }
@@ -311,7 +313,7 @@ const GROEPEN = [
   const paneel = await ctx.newPage();
   await paneel.goto(`chrome-extension://${id}/paneel.html`);
   const vakken = paneel.locator('input[type=checkbox]');
-  check((await vakken.count()) === 14, 'zijpaneel toont een schakelaar per module');
+  check((await vakken.count()) === 15, 'zijpaneel toont een schakelaar per module');
   check((await paneel.locator('#lijst details.ext-groep > summary').allTextContents()).map((t) => t.split(/\s{2,}|De /)[0]).join('|').startsWith('Algemene interface'), 'zijpaneel in groepen, Algemene interface eerst');
   const hulp = paneel.locator('#lijst label', { hasText: 'Hulpknop verbergen' }).locator('input');
   check(!(await hulp.isChecked()), 'zijpaneel toont de opgeslagen stand');
@@ -818,6 +820,43 @@ const GROEPEN = [
   check(lv.leg === 'Boven verwachting|Op koers|Nog niet aangetoond|Niet beoordeeld|Geen gegevens',
     `leerlijnenoverzicht: legenda onderaan met de kleuren (${JSON.stringify(lv.leg)})`);
   await llov.close();
+
+  // ---------- Inlevergedrag: dashboard en csv ----------
+  const knopD = op.locator('table.table-group-assignments-overview thead th:first-child .ext-data-knop');
+  check(await knopD.count() === 1 && await op.locator('thead th:first-child .ext-rapport-knop').count() === 1, 'inlevergedrag: data-knop naast de rapportknop');
+  const [dataTab] = await Promise.all([ctx.waitForEvent('page', { timeout: 10000 }), knopD.click()]);
+  dataTab.on('pageerror', (e) => check(false, `scriptfout in het dashboard: ${e.message}`));
+  await dataTab.waitForSelector('.kaarten .dash-kaart', { timeout: 15000 }).catch(() => {});
+  const db = await dataTab.evaluate(() => ({
+    kaarten: [...document.querySelectorAll('.dash-kaart')].map((k) => [k.querySelector('.label').textContent, k.querySelector('.waarde').textContent]),
+    panelen: [...document.querySelectorAll('.dash-paneel h2')].map((h) => h.textContent),
+    rijen: [...document.querySelectorAll('.balken')].map((x) => x.querySelectorAll('.balk-rij').length),
+    segmenten: document.querySelectorAll('.balk-spoor .stapel .seg').length,
+    laat: [...document.querySelectorAll('.laat-lijst li')].map((li) => li.textContent),
+    hist: [...document.querySelectorAll('.hist-waarde')].map((x) => x.textContent),
+    export: document.querySelector('#balk button')?.textContent,
+    breed: document.querySelector('.balk-spoor .stapel')?.getBoundingClientRect().width > 10,
+  }));
+  check(db.kaarten.map(([l]) => l).join() === 'Studenten,Opdrachten,Ingeleverd,Op tijd,Te laat,Niet ingeleverd,Nog open'
+    && db.kaarten.map(([, w]) => w).join() === '2,4,4,3,1,2,2', `inlevergedrag: samenvatting met aantallen (${JSON.stringify(db.kaarten)})`);
+  check(JSON.stringify(db.panelen) === '["Per opdracht","Per student","Moment van inleveren","Te laat ingeleverd"]'
+    && JSON.stringify(db.rijen) === '[4,2]' && db.segmenten > 0 && db.breed, `inlevergedrag: balken per opdracht en per student (${JSON.stringify(db)})`);
+  check(db.hist.join() === '0,3,0,0,0,1,0' && db.laat.length === 1 && db.laat[0].includes('Student Twee')
+    && db.laat[0].includes('RV26-M02-Kunstkamer-Pitstopweek') && /1,7 dagen te laat/.test(db.laat[0]),
+    `inlevergedrag: histogram en te late inlevering (${JSON.stringify({ hist: db.hist, laat: db.laat })})`);
+  check(db.export === 'Export csv', 'inlevergedrag: exportknop in het dashboard');
+  const [download] = await Promise.all([dataTab.waitForEvent('download', { timeout: 5000 }).catch(() => null), dataTab.click('#balk button')]);
+  let csv = '';
+  if (download) csv = fs.readFileSync(await download.path(), 'utf8').replace(/^\uFEFF/, '');
+  const regels = csv.split(/\r?\n/);
+  check(download && /^inlevergedrag-Groepen-\d{4}-\d{2}-\d{2}\.csv$/.test(download.suggestedFilename()) && regels.length === 9
+    && regels[0] === 'Klas;Student;Sectie;Opdracht;Deadline;Status;Ingeleverd;Te laat;Dagen t.o.v. deadline;Categorie'
+    && regels.some((r) => r.startsWith('Groepen;Student Twee;Opdrachten;RV26-M02-Kunstkamer-Pitstopweek;')
+      && /;\d\d-\d\d-2026 \d\d:45;Te beoordelen;\d\d-\d\d-2026 \d\d:30;ja;1,7;Te laat$/.test(r))
+    && regels.some((r) => r.includes(';Op tijd') && /;nee;-?\d+,\d;Op tijd$/.test(r))
+    && regels.some((r) => r.includes(';niet ingeleverd') === false && r.includes(';Niet ingeleverd')),
+    `inlevergedrag: csv-export met alle cellen, deadline, inlevermoment en categorie (${JSON.stringify({ naam: download?.suggestedFilename(), regels: regels.slice(0, 3) })})`);
+  await dataTab.close();
 
   // ---------- Eigen filterbalk ----------
   const fb = op.locator('#ext-filterbalk');

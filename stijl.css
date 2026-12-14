@@ -272,10 +272,10 @@ html[data-ext-compact] .education-aspect-review-modal > :first-child > .radius-t
 /* GO en Herkansing: uitgeschakeld (.text-muted) vager, zodat je ziet welke van de twee kan. */
 html[data-ext-compact] .education-aspect-review-modal > :first-child > .text-muted { opacity: .45; }
 
-/* Rapport: knop in het hoekvak van de opdrachtentabel en het keuzemenu met de overzichten */
-.ext-rapport-knop { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+/* Rapport en data: knoppen in het hoekvak van de opdrachtentabel en het keuzemenu met de overzichten */
+.ext-rapport-knop, .ext-data-knop { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
   border: 1px solid transparent; border-radius: 4px; background: transparent; color: #98a6ad; cursor: pointer; transition: color .15s, background .15s; }
-.ext-rapport-knop:hover, .ext-rapport-knop[aria-expanded="true"] { color: #1aa3a3; background: rgba(26, 163, 163, .08); border-color: rgba(26, 163, 163, .25); }
+.ext-rapport-knop:hover, .ext-rapport-knop[aria-expanded="true"], .ext-data-knop:hover { color: #1aa3a3; background: rgba(26, 163, 163, .08); border-color: rgba(26, 163, 163, .25); }
 .ext-rapport-menu { position: fixed; z-index: 2147483000; min-width: 240px; max-width: 310px; padding: 6px;
   background: #fff; border: 1px solid #dfe3ea; border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
   font: 13px/1.35 -apple-system, "Segoe UI", Roboto, sans-serif; color: #2e3341; }

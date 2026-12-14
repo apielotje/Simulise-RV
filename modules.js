@@ -23,7 +23,7 @@ globalThis.MODULES = [
   { id: 'deadline', groep: 'overzicht', naam: 'Op deadline', uitleg: 'Sorteer opdrachten op deadline', sleutel: 'deadlineVolgorde' },
   { id: 'filterbalk', groep: 'overzicht', naam: 'Eigen filterbalk', uitleg: 'Eigen balk met klassen en modulefilters', sleutel: 'filterbalk' },
   { id: 'reviewlinks', groep: 'overzicht', naam: 'Altijd naar beoordelen', uitleg: 'Open afgeronde opdrachten direct op Beoordelen', sleutel: 'reviewLinks' },
-  { id: 'rapport', groep: 'overzicht', naam: 'Rapport per student', uitleg: 'Printbaar rapport per student', sleutel: 'rapport' },
+  { id: 'rapport', groep: 'overzicht', naam: 'Rapport en data', uitleg: 'Rapport, leerlijnenoverzicht en inlevergedrag', sleutel: 'rapport' },
   { id: 'naaronder', groep: 'review', naam: 'Knop naar onderen', uitleg: 'Knop naar onderen op bekijk- en beoordeelscherm', sleutel: 'naarOnder' },
   { id: 'teruggeven', groep: 'review', naam: 'Teruggeven aangevinkt', uitleg: 'Zet "Portfolio opdracht teruggeven" aan', sleutel: 'teruggeven' },
   { id: 'checklist', groep: 'review', naam: 'Checklist en feedback', uitleg: 'Checklist en snelle feedback', sleutel: 'checklist' },
