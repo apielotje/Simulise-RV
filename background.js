@@ -59,8 +59,12 @@ chrome.runtime.onMessage.addListener((bericht, afzender) => {
   const tab = afzender.tab;
   const open = openPanelen.get(tab.windowId);
   if (open) { open.postMessage({ type: 'sluit' }); return; }
-  chrome.sidePanel.open({ tabId: tab.id, windowId: tab.windowId })
-    .catch(() => chrome.runtime.openOptionsPage());
+  // chrome.sidePanel.open bestaat pas vanaf Chrome 116: anders meteen als tabblad.
+  if (typeof chrome.sidePanel?.open !== 'function') { chrome.runtime.openOptionsPage(); return; }
+  try {
+    chrome.sidePanel.open({ tabId: tab.id, windowId: tab.windowId })
+      .catch(() => chrome.runtime.openOptionsPage());
+  } catch { chrome.runtime.openOptionsPage(); }
 });
 
 // Elk uur kijken of er op GitHub een nieuwere versie staat (zie github.js); ook bij installeren, bijwerken en opstarten.

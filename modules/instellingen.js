@@ -32,6 +32,11 @@ Ext.register({
     const span = document.createElement('span');
     span.textContent = 'Extensie';
     a.append(i, span);
+    // Chrome opent de zijbalk alleen vlak na een klik. Slaapt de achtergrond (background.js) dan nog, dan kan het
+    // wakker worden te lang duren (gezien op een Mac) en weigert Chrome. Daarom wekken we hem al bij aanwijzen.
+    const wek = () => { try { chrome.runtime.sendMessage({ type: 'ext-wek' }).catch(() => {}); } catch { /* losgekoppeld */ } };
+    a.addEventListener('pointerenter', wek);
+    a.addEventListener('focus', wek);
     a.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();   // niet laten afhandelen door de router van Simulise
